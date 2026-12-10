@@ -40,7 +40,12 @@ export { ConfirmInput } from "./components/confirm-input.js"
 export { UnorderedList } from "./components/unordered-list.js"
 export { OrderedList } from "./components/ordered-list.js"
 export { ScrollView } from "./components/scroll-view.js"
-export type { StyledLine, Span } from "./components/scroll-view.js"
+export type {
+  StyledLine,
+  Span,
+  ScrollPosition,
+  ScrollViewHandle,
+} from "./components/scroll-view.js"
 export { Tabs } from "./components/tabs.js"
 export type { TabItem } from "./components/tabs.js"
 export { useTabs } from "./components/use-tabs.js"
