@@ -79,6 +79,7 @@ export { Meter } from "./components/meter.js"
 export type { MeterLevel } from "./components/meter.js"
 export { Link, hyperlink, supportsHyperlinks } from "./components/link.js"
 export { Divider, Spacer } from "./components/divider.js"
+export { Quote } from "./components/quote.js"
 export type { DividerVariant, DividerAlign } from "./components/divider.js"
 export {
   useTerminalProgress,
