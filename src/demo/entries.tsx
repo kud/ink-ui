@@ -11,8 +11,10 @@ import {
   Banner,
   Columns,
   ConfirmInput,
+  Diff,
   Divider,
   EmailInput,
+  EmptyState,
   FooterHints,
   Header,
   KeyValue,
@@ -30,6 +32,7 @@ import {
   Spacer,
   Spinner,
   StatusMessage,
+  Steps,
   Switch,
   Table,
   statusColumn,
@@ -40,6 +43,7 @@ import {
   Toast,
   Toggle,
   ToggleSwitch,
+  Tree,
   UnorderedList,
   colors,
   useTerminalProgress,
@@ -48,6 +52,45 @@ import {
 import { ThemeDemo } from "./theme-entry.js"
 import { FocusDemo } from "./focus-entry.js"
 import { EscClaim, LayersDemo } from "./layers-entry.js"
+
+export const demoSteps = [
+  { label: "Resolve dependencies", state: "success", detail: "1.2s" },
+  { label: "Typecheck", state: "success", detail: "4.8s" },
+  { label: "Lint", state: "warning", detail: "3 warnings" },
+  { label: "Test", state: "running", detail: "212 of 340" },
+  { label: "Build", state: "pending" },
+  { label: "Publish", state: "skipped", detail: "dry run" },
+] as const
+
+export const demoTree = [
+  {
+    label: "src",
+    children: [
+      {
+        label: "components",
+        children: [{ label: "steps.tsx" }, { label: "tree.tsx" }, { label: "diff.tsx" }],
+      },
+      { label: "theme", expanded: false, children: [{ label: "a" }, { label: "b" }, { label: "c" }] },
+      { label: "index.ts" },
+    ],
+  },
+  { label: "package.json" },
+]
+
+export const demoPatch = `diff --git a/src/greet.ts b/src/greet.ts
+index 3b18e51..a9c4f2d 100644
+--- a/src/greet.ts
++++ b/src/greet.ts
+@@ -1,6 +1,7 @@ export const greet
+ import { name } from "./name.js"
+ 
+-export const greet = () => "Hello " + name
++export const greet = (who = name) =>
++  \`Hello, \${who}\`
+ 
+ export const wave = () => "o/"
+ export default greet
+`
 
 export type DemoEntry = {
   name: string
@@ -484,6 +527,18 @@ export const entries: DemoEntry[] = [
     ),
   },
   {
+    name: "Tree",
+    category: "Lists",
+    interactive: false,
+    render: () => <Tree nodes={demoTree} />,
+  },
+  {
+    name: "Diff",
+    category: "Lists",
+    interactive: false,
+    render: () => <Diff patch={demoPatch} />,
+  },
+  {
     name: "OrderedList",
     category: "Lists",
     interactive: false,
@@ -605,6 +660,27 @@ export const entries: DemoEntry[] = [
         <Spinner type="pulse" label="pulse" />
         <Spinner type="bounce" label="bounce" />
       </Box>
+    ),
+  },
+  {
+    name: "Steps",
+    category: "Status",
+    interactive: false,
+    render: () => <Steps steps={[...demoSteps]} />,
+  },
+  {
+    name: "EmptyState",
+    category: "Status",
+    interactive: false,
+    render: () => (
+      <EmptyState
+        title="Nothing open."
+        detail="author:@me is:open in kud/ink-ui"
+        hints={[
+          ["r", "retry"],
+          ["/", "filter"],
+        ]}
+      />
     ),
   },
   {
