@@ -1,0 +1,31 @@
+---
+title: 🪜 Steps
+description: A sequence of steps, each marked by shape and word: done, failed, caveat, not yet, skipped, running.
+---
+
+`<Steps>` draws a list of jobs and where each one stands. Every state has its own shape (`✓` `✗` `⚠` `◌` `-` and a spinner), so the list reads without colour; the hue only reinforces it. The running step is bold as well as spinning; pending and skipped steps are dim. Presentational: the host owns the states and re-renders as they move.
+
+```tsx
+import { Steps } from "@kud/ink-ui";
+```
+
+## 🔧 Props
+
+| Prop      | Type      | Default | Description                                        |
+| --------- | --------- | ------- | -------------------------------------------------- |
+| `steps`   | `Step[]`  | —       | `{ label, state, detail? }` in order               |
+| `animate` | `boolean` | `true`  | `false` holds the running mark's still frame       |
+
+`StepState` is `"pending" | "running" | "success" | "error" | "warning" | "skipped"`. `skipped` means no result, as opposed to `pending`, not yet.
+
+## 💡 Examples
+
+```tsx
+<Steps
+  steps={[
+    { label: "Typecheck", state: "success", detail: "4.8s" },
+    { label: "Test", state: "running", detail: "212 of 340" },
+    { label: "Publish", state: "skipped", detail: "dry run" },
+  ]}
+/>
+```
