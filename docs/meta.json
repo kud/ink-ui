@@ -12,6 +12,10 @@
     "loading-screen",
     "key-value",
     "selectable-row",
+    "steps",
+    "empty-state",
+    "tree",
+    "diff",
     "design-tokens"
   ]
 }

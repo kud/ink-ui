@@ -16,8 +16,8 @@ because it tells you a component is missing when it is not.
 
 **Before writing any component, check it isn't already here.** Bordered panes,
 the page frame, scrolling viewports, selectable rows, tables, tab bars,
-spinners, progress bars, key/value pairs, badges, pills and footer key hints are
-all provided. A hand-rolled version of one of these is the single most common
+spinners, progress bars, step lists, trees, diffs, empty states, key/value
+pairs, badges, pills and footer key hints are all provided. A hand-rolled version of one of these is the single most common
 mistake in a consuming repo.
 
 ## The one rule that isn't in the types: who owns the keyboard
@@ -300,6 +300,10 @@ between apps. `⌫` is shown, `esc` implied.
 | Work heading for done | `ProgressBar` — the edge moves in eighths of a cell; `indeterminate` when there is no known end, `label`, `showValue` and `eta` around it |
 | A bounded measurement — disk, quota, a score | `Meter`, quiet `secondary` until `warning` / `critical` is crossed, then the hue *and* `⚠` / `✗` |
 | The same progress in the terminal's tab or taskbar | `useTerminalProgress({ value, state })` beside the bar — OSC 9;4 on Ink's side channel, a no-op where unsupported, cleared on unmount and exit |
+| A sequence of jobs and where each stands — an install, a deploy, a PR's checks | `Steps` — six shapes for six states (`✓` `✗` `⚠` `◌` `-` and a spinner), the running one bold; the host owns the states |
+| A list or search that came back with nothing | `EmptyState` — the sentence bright, the question it asked dim, the keys that work from here; an error is `Alert`, not this |
+| A hierarchy — files, an epic over its children | `Tree`, connectors in the `dim` ink and a folded branch showing `+N`; `flattenTree` gives the same rows to a cursor |
+| A diff — `git diff`, a review comment's hunk | `Diff`, the `+` / `-` gutter carrying the change and context in `secondary`; `parseDiff` to count or window the lines first |
 | Busy with nothing to measure | `Spinner` with `type` (`dots` · `line` · `arc` · `pulse` · `bounce`) — one shared Ink clock, a still frame when piped or under `NO_MOTION` / `REDUCE_MOTION` |
 | A URL the reader can open | `Link` — OSC 8 where the terminal draws it, `text (url)` where it cannot; never print a raw escape yourself |
 | A rule between sections | `Divider`, optionally labelled, `light` / `heavy` / `double` / `dashed`; `Spacer size` for a fixed gap, bare `Spacer` to push siblings apart |
