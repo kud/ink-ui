@@ -1,0 +1,23 @@
+---
+title: 🩹 Diff
+description: A unified diff with a +/− gutter and old/new line numbers.
+---
+
+`<Diff>` draws a unified diff, from `git diff` or a review comment's `diff_hunk`. The `+` / `-` gutter carries each change, so it reads piped, under `NO_COLOR` and to a colourblind eye; the `added` / `removed` tokens reinforce it. Context lines are `secondary`, so the changes are the brightest thing on screen. Lines are truncated, not wrapped, to keep the gutter straight: window a long diff with `ScrollView`. `parseDiff` returns the typed lines.
+
+```tsx
+import { Diff, parseDiff } from "@kud/ink-ui";
+```
+
+## 🔧 Props
+
+| Prop          | Type      | Default | Description                              |
+| ------------- | --------- | ------- | ---------------------------------------- |
+| `patch`       | `string`  | —       | A unified diff                           |
+| `lineNumbers` | `boolean` | `true`  | Draw the old and new line-number gutter  |
+
+## 💡 Examples
+
+```tsx
+<Diff patch={comment.diff_hunk} />
+```
