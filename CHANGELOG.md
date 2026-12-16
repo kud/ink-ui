@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 
 ---
 
+## 0.48.0 — 2026-12-16
+
+### Changed
+
+- **Node 22 or later is required.** Ink 7 and 8 already needed it, so `engines` now says so. ([9e17036](https://github.com/kud/ink-ui/commit/9e1703619437b4e237b568879ca03aef97005033))
+
+### Highlights
+
+- **A timeline for commands that run once and exit.** `createTimeline`, from `@kud/ink-ui/timeline`, draws steps, notes, yes or no questions and the ending on one rail. ([9e17036](https://github.com/kud/ink-ui/commit/9e1703619437b4e237b568879ca03aef97005033))
+- **The same words in a pipe.** Piped or in CI, the timeline prints plain lines and loads neither Ink nor React. ([9e17036](https://github.com/kud/ink-ui/commit/9e1703619437b4e237b568879ca03aef97005033))
+- **`ScrollView` can follow its content.** `follow` keeps it at the bottom as lines arrive, `onPositionChange` reports the position, and a `ref` scrolls to either end. ([422db5e](https://github.com/kud/ink-ui/commit/422db5e3c4db313079234da19ebab017860c9622))
+
+<details>
+<summary>Internal (4 commits)</summary>
+
+- Grouped weekly dependency updates, with TypeScript held below 6.1 until its linter supports it. ([4ba359b](https://github.com/kud/ink-ui/commit/4ba359b2467a05a157fd196412be7771d6b8060f)) ([3b102c8](https://github.com/kud/ink-ui/commit/3b102c8aca3c5150d2a821a4bfb4a7eb50f8af87)) ([9a2f54f](https://github.com/kud/ink-ui/commit/9a2f54f4a7560d67424efc967a9fd35784471d97))
+- Added the shared leak check to CI. ([9db64a4](https://github.com/kud/ink-ui/commit/9db64a402cc8a3807ca7b112966ca362ec363524))
+
+</details>
+
+---
+
 ## 0.47.0 — 2026-11-24
 
 ### Changed
