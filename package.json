@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./timeline": {
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.js"
     }
   },
   "files": [
@@ -16,12 +20,14 @@
     "AGENTS.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
     "demo": "tsx src/demo/index.tsx",
+    "demo:timeline": "tsx src/demo/timeline.ts",
+    "sync:timeline": "node scripts/sync-timeline-fixtures.mjs",
     "typecheck": "tsc --noEmit",
     "check:agents": "node scripts/check-agents-md.mjs",
     "test": "vitest run",
@@ -40,6 +46,7 @@
   "devDependencies": {
     "@types/node": "22.20.1",
     "@types/react": "19.3.3",
+    "@xterm/headless": "6.0.0",
     "ink": "8.0.0",
     "ink-testing-library": "4.0.0",
     "react": "19.3.1",

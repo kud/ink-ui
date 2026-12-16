@@ -1,0 +1,22 @@
+# The timeline's screenshots, from the runnable example (an invented release:
+# nothing is built or published). 905 px at font 16 is about 84 columns. The
+# 40-column shot is in shots-narrow.yml, as a spec has one width.
+# Regenerate with vhs.
+out: assets/screenshots
+build: npm run --silent build
+width: 905
+height: 400
+font_size: 16
+padding: 16
+theme: Catppuccin Mocha
+settle: 5s
+key_settle: 2500ms
+path: [node_modules/.bin]
+command: tsx src/demo/timeline.ts
+shots:
+  - name: timeline
+    steps:
+      - type: y
+  - name: timeline-question
+  - name: timeline-failed
+    command: tsx src/demo/timeline.ts --fail

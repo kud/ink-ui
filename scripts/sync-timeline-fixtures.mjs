@@ -1,0 +1,27 @@
+// Copies the timeline fixtures from kud/shui, where the contract lives, so the
+// tests stay offline. To take a new version: change REF, run this, commit.
+import { mkdirSync, writeFileSync } from "node:fs"
+
+const REF = "58e610fc26cd9fe96f92c9652effc2fbde0b6cd4"
+const NAMES = [
+  "ascii",
+  "declined",
+  "failed",
+  "interrupted-question",
+  "interrupted-step",
+  "normal",
+  "notes",
+  "piped",
+]
+
+const target = new URL("../src/timeline/fixtures/", import.meta.url)
+mkdirSync(target, { recursive: true })
+
+for (const name of NAMES) {
+  const url = `https://raw.githubusercontent.com/kud/shui/${REF}/tests/fixtures/timeline/${name}.txt`
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`${url}: ${response.status}`)
+  writeFileSync(new URL(`${name}.txt`, target), await response.text())
+}
+
+console.log(`${NAMES.length} fixtures from kud/shui@${REF}`)
