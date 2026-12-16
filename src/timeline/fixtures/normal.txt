@@ -8,4 +8,4 @@
 │
 ✓  done       Publish
 │
-└  ✓ done     1.4.0 is published.
+✓  done       1.4.0 is published.

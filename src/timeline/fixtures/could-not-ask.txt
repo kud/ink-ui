@@ -8,4 +8,4 @@
 │
 -  not run    Publish
 │
-└  - not run  Nothing was published.
+-  not run    Nothing was published.

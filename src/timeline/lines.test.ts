@@ -88,7 +88,7 @@ it("indents the ending's continuation lines without a rail", () => {
     stateLines({ theme: plain, width: 30 }, "done", "Published to everyone", {
       last: true,
     }),
-  ).toEqual(["└  ✓ done     Published to", "              everyone"])
+  ).toEqual(["✓  done       Published to", "              everyone"])
 })
 
 it("lines a note up with the steps only when forty cells are left for it", () => {
@@ -125,5 +125,19 @@ it("puts one cell on the rail for every state, Nerd Font icons or not", () => {
       expect(text).toMatch(/^[^\uE000-\uF8FF]  \w/)
       expect(stringWidth(text.slice(0, text.indexOf("Build")))).toBe(14)
     }
+  }
+})
+
+it("puts the ending's text in bold, never dimmed", () => {
+  for (const state of ["done", "stopped", "skipped"] as const) {
+    const lines = stateLines(
+      { theme: coloured, width: 30 },
+      state,
+      "Nothing was published",
+      { last: true },
+    )
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toMatch(/\u001B\[1mNothing was\u001B\[0m$/)
+    expect(lines[1]).toMatch(/^ {14}\u001B\[1mpublished\u001B\[0m$/)
   }
 })

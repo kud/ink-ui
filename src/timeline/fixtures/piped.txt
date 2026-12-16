@@ -6,4 +6,4 @@
 │
 -  not run    Publish
 │
-└  - not run  Nothing was published. Re-run with --yes.
+-  not run    Nothing was published. Re-run with --yes.

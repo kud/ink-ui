@@ -66,9 +66,7 @@ export const ink = (
 const ascii = (theme: Theme): boolean => theme.icons === "ascii"
 
 export const rails = (theme: Theme) =>
-  ascii(theme)
-    ? { top: "/", bar: "|", bottom: "\\" }
-    : { top: "┌", bar: "│", bottom: "└" }
+  ascii(theme) ? { top: "/", bar: "|" } : { top: "┌", bar: "│" }
 
 /** Between a label and its detail. */
 export const separator = (theme: Theme): string =>
@@ -182,7 +180,7 @@ const fold = (
   width === undefined ? [text] : wrap(text, Math.max(8, width - column))
 
 export type RowOptions = {
-  /** The last line of the timeline: `└`, and no rail under it. */
+  /** The ending: its text in bold, and no rail under it. */
   last?: boolean
   /** The spinner frame standing in for a running step's glyph. */
   icon?: string
@@ -196,27 +194,25 @@ export const stateLines = (
   { last = false, icon }: RowOptions = {},
 ): string[] => {
   const rail = rails(theme)
-  const dim = { color: theme.colors.dim }
   const { icon: mark, color } = look(theme, state)
   const paint = (value: string) =>
     ink(theme, value, { color, bold: state === "stopped" })
   const glyph = icon ?? mark
-  // The ending's corner takes the rail's column, so its glyph joins the word.
-  const word = last ? `${glyph} ${WORDS[state]}` : WORDS[state]
-  const point = last ? ink(theme, rail.bottom, dim) : paint(glyph)
+  const word = WORDS[state]
   const gap = " ".repeat(Math.max(1, WORD_WIDTH - stringWidth(word)))
-  const hang = `${last ? " " : ink(theme, rail.bar, dim)}${" ".repeat(TEXT_AT - 1)}`
+  const hang = `${last ? " " : ink(theme, rail.bar, { color: theme.colors.dim })}${" ".repeat(TEXT_AT - 1)}`
   const body = containColour(
     clean(text, theme)
       .split("\n")
       .flatMap((line) => fold(line, width, TEXT_AT)),
   )
   return body.map((line, index) => {
-    const value =
-      state === "skipped"
+    const value = last
+      ? ink(theme, line, { bold: true })
+      : state === "skipped"
         ? ink(theme, line, { color: theme.colors.muted })
         : line
-    const start = index === 0 ? `${point}  ${paint(word)}${gap}` : hang
+    const start = index === 0 ? `${paint(glyph)}  ${paint(word)}${gap}` : hang
     return `${start}${value}`.trimEnd()
   })
 }

@@ -53,8 +53,8 @@ const inTerminal = (
     child.on("error", reject)
     child.stdout.on("data", (chunk: Buffer) => {
       seen += String(chunk)
-      // The rail is closed: let cat finish too.
-      if (seen.includes("└")) child.stdin.end()
+      // The ending is out: let cat finish too.
+      if (/(ublished|ommitted)\./.test(seen)) child.stdin.end()
       const next = waiting[0]
       if (!next || !stripEscapes(seen).includes(next[0])) return
       waiting.shift()
@@ -83,7 +83,7 @@ await t.end("done", yes ? "Published." : "Not published.")`,
       [["(y/N)", "y"]],
     )
     expect(seen).toContain("Publish? yes")
-    expect(seen).toContain("└  ✓ done     Published.")
+    expect(seen).toContain("✓  done       Published.")
   }, 20_000)
 
   it("hands the keyboard to another program after a live step", async () => {
@@ -101,7 +101,7 @@ await t.end("done", "Committed.")`,
       [["Passphrase: ", "hunter22\r"]],
     )
     expect(seen).toContain("length 8\n│\n✓  done       Sign\n")
-    expect(seen).toContain("└  ✓ done     Committed.")
+    expect(seen).toContain("✓  done       Committed.")
   }, 20_000)
 
   it("turns echo back on after a program killed at a hidden prompt", async () => {

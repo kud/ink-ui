@@ -6,4 +6,4 @@
 │
 -  not run    Publish
 │
-└  ✗ stopped  Nothing was published.
+✗  stopped    Nothing was published.

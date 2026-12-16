@@ -408,7 +408,7 @@ it("keeps one rail line between entries, and turns the spinner on the rail", asy
   timeline.raw("from another program\n")
   await timeline.end("done", "Over.")
   expect((await stdout.text()).split("Second\n")[1]).toBe(
-    "│\n✓  done       Build\n│\nfrom another program\n│\n└  ✓ done     Over.\n",
+    "│\n✓  done       Build\n│\nfrom another program\n│\n✓  done       Over.\n",
   )
 })
 
@@ -420,7 +420,7 @@ it.each([
   await timeline.step("Sign", () => stdout.write(output), { terminal: true })
   await timeline.end("done", "Over.")
   expect((await stdout.text()).replace(/ {20,}/, "")).toBe(
-    "┌  Release 1.4.0\n│\nPassphrase:\n│\n✓  done       Sign\n│\n└  ✓ done     Over.\n",
+    "┌  Release 1.4.0\n│\nPassphrase:\n│\n✓  done       Sign\n│\n✓  done       Over.\n",
   )
 })
 
@@ -526,7 +526,7 @@ describe("steps", () => {
     await timeline.step("Quiet", () => {}, { trace: false })
     await timeline.end("done", "Over.")
     expect(stdout.raw).toBe(
-      "┌  Release 1.4.0\n│\n✓  done       Model\n│\n✓  done       Count · 3 files\n│\n└  ✓ done     Over.\n",
+      "┌  Release 1.4.0\n│\n✓  done       Model\n│\n✓  done       Count · 3 files\n│\n✓  done       Over.\n",
     )
   })
 
@@ -546,7 +546,7 @@ describe("steps", () => {
     const { timeline, stdout } = open({ piped: true, steps: ["A", "B"] })
     await timeline.step("A", () => {})
     await timeline.end("done", "Over.")
-    expect(stdout.raw).toContain("-  not run    B\n│\n└  ✓ done     Over.\n")
+    expect(stdout.raw).toContain("-  not run    B\n│\n✓  done       Over.\n")
   })
 
   it("tells the step about Ctrl-C, and runs nothing after it", async () => {

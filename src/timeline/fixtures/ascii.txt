@@ -8,4 +8,4 @@ o  answered   Publish 1.4.0? yes
 |
 +  done       Publish
 |
-\  + done     1.4.0 is published.
++  done       1.4.0 is published.

@@ -13,4 +13,4 @@ hook: lint passed, 12 files checked, nothing to fix
 │
 ✓  done       Commit · 1a2b3c4
 │
-└  ✓ done     1 commit created.
+✓  done       1 commit created.
