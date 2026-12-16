@@ -302,7 +302,7 @@ export const createTimeline = ({
       const accepted = answer === "yes" && !signal.aborted
       const said = signal.aborted ? "interrupted" : answer
       const state = said === "yes" || said === "no" ? "answered" : "unanswered"
-      const shown = ink(theme, said, { bold: true })
+      const shown = ink(theme, said, { bold: state === "answered" })
       write(stateLines(context(), state, `${question} ${shown}`))
       return accepted || decline()
     },

@@ -253,6 +253,14 @@ export const noteLines = (
   ).map((line) => `${bar}${margin}${line}`.trimEnd())
 }
 
-export const titleLines = ({ theme }: LineContext, title: string): string[] => [
-  `${ink(theme, rails(theme).top, { color: theme.colors.dim })}  ${ink(theme, clean(title, theme), { bold: true })}`,
-]
+export const titleLines = (
+  { theme, width }: LineContext,
+  title: string,
+): string[] =>
+  containColour(
+    fold(clean(title, theme).replace(/\n/g, " "), width, RAIL_WIDTH),
+  ).map((line, index) => {
+    const { top, bar } = rails(theme)
+    const edge = ink(theme, index ? bar : top, { color: theme.colors.dim })
+    return `${edge}  ${ink(theme, line, { bold: true })}`
+  })

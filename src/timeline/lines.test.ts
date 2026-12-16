@@ -2,7 +2,13 @@ import stringWidth from "string-width"
 import { describe, expect, it } from "vitest"
 import { createTheme } from "../theme/theme.js"
 import { detectEnvironment } from "../theme/terminal.js"
-import { noteLines, stateLines, stripEscapes, wrap } from "./lines.js"
+import {
+  noteLines,
+  stateLines,
+  stripEscapes,
+  titleLines,
+  wrap,
+} from "./lines.js"
 
 const env = {
   TERM: "xterm-256color",
@@ -140,4 +146,13 @@ it("puts the ending's text in bold, never dimmed", () => {
     expect(lines[0]).toMatch(/\u001B\[1mNothing was\u001B\[0m$/)
     expect(lines[1]).toMatch(/^ {14}\u001B\[1mpublished\u001B\[0m$/)
   }
+})
+
+it("wraps a long title along the rail", () => {
+  expect(
+    titleLines(
+      { theme: plain, width: 24 },
+      "Release every package in the workspace",
+    ),
+  ).toEqual(["┌  Release every package", "│  in the workspace"])
 })
