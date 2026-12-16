@@ -2,7 +2,7 @@
 // tests stay offline. To take a new version: change REF, run this, commit.
 import { mkdirSync, writeFileSync } from "node:fs"
 
-const REF = "d790857f28912b124d2bba59d5b389ebe031efd2"
+const REF = "bf0c22b9736683ffe66561c50163289cd8618c12"
 const NAMES = [
   "ascii",
   "could-not-ask",
