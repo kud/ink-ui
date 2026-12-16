@@ -12,7 +12,12 @@ import { stateLines } from "./lines.js"
 
 type Streams = { stdin: NodeJS.ReadStream; stdout: NodeJS.WriteStream }
 
-type Base = Streams & { theme: Theme; onInterrupt: () => void }
+type Base = Streams & {
+  theme: Theme
+  onInterrupt: () => void
+  /** Ink gave up after it had started: nothing more will come from it. */
+  onFailure?: (error: unknown) => void
+}
 
 /** How many cells each row of the live frame takes, as last drawn. */
 type Frame = { rows: number[] }
@@ -116,8 +121,11 @@ const eraseFolded = (shown: Frame, stdout: NodeJS.WriteStream) => {
 
 const mount = (
   draw: (shown: Frame) => React.ReactNode,
-  { stdin, stdout }: Streams,
+  { stdin, stdout, onFailure = () => {} }: Base,
 ): Live => {
+  // Changes nothing, but throws here if the keyboard cannot be had. Ink would
+  // find out once started, and print a crash report over the rail.
+  if (stdin.isTTY) stdin.setRawMode(stdin.isRaw)
   const shown: Frame = { rows: [] }
   const app = render(draw(shown), {
     stdin,
@@ -126,6 +134,7 @@ const mount = (
     // The caller has already decided this is a terminal.
     interactive: true,
   })
+  const exited = app.waitUntilExit().then(() => {}, onFailure)
   const onResize = () => eraseFolded(shown, stdout)
   stdout.prependListener("resize", onResize)
   return {
@@ -135,7 +144,7 @@ const mount = (
       // Cleared first, so closing leaves nothing of the live line behind.
       app.clear()
       app.unmount()
-      await app.waitUntilExit()
+      await exited
       // Ink stops listening but Node would go on reading, and fight the next
       // program for the keyboard: a passphrase prompt would hang.
       stdin.pause()

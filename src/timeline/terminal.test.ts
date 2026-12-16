@@ -62,7 +62,7 @@ const inTerminal = (
     })
     child.on("close", () => {
       clearTimeout(timer)
-      resolve(stripEscapes(seen).replaceAll("\r", ""))
+      resolve(stripEscapes(seen).replace(/ {20,}\r|\r/g, ""))
     })
   })
 }
@@ -83,7 +83,7 @@ await t.end("done", yes ? "Published." : "Not published.")`,
       [["(y/N)", "y"]],
     )
     expect(seen).toContain("Publish? yes")
-    expect(seen).toContain("✓ done       Published.")
+    expect(seen).toContain("└  ✓ done     Published.")
   }, 20_000)
 
   it("hands the keyboard to another program after a live step", async () => {
@@ -100,7 +100,7 @@ await t.step("Push", ${LIVE})
 await t.end("done", "Committed.")`,
       [["Passphrase: ", "hunter22\r"]],
     )
-    expect(seen).toContain("length 8")
-    expect(seen).toContain("✓ done       Committed.")
+    expect(seen).toContain("length 8\n│\n✓  done       Sign\n")
+    expect(seen).toContain("└  ✓ done     Committed.")
   }, 20_000)
 })

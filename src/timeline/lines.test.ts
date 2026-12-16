@@ -42,7 +42,14 @@ describe("wrap", () => {
 
 describe("colour", () => {
   it("says the same words with and without it", () => {
-    for (const state of ["done", "stopped", "skipped", "asking"] as const) {
+    for (const state of [
+      "done",
+      "stopped",
+      "skipped",
+      "asking",
+      "answered",
+      "unanswered",
+    ] as const) {
       const [line] = stateLines({ theme: coloured, width: 80 }, state, "Build")
       expect(line).toContain("\u001B[")
       expect(stripEscapes(line!)).toBe(
@@ -53,7 +60,7 @@ describe("colour", () => {
 
   it("never leaks from wrapped text onto the rail", () => {
     const lines = noteLines(
-      { theme: coloured, width: 24 },
+      { theme: coloured, width: 27 },
       `${RED}one two three four five six seven${RESET} end`,
     )
     expect(lines.length).toBeGreaterThan(1)
@@ -71,7 +78,7 @@ describe("colour", () => {
       `${RED}bad${RESET} news`,
     )
     expect(noteLines({ theme: plain, width: undefined }, text)).toEqual([
-      "│ bad news",
+      "│             bad news",
     ])
   })
 })
@@ -81,5 +88,42 @@ it("indents the ending's continuation lines without a rail", () => {
     stateLines({ theme: plain, width: 30 }, "done", "Published to everyone", {
       last: true,
     }),
-  ).toEqual(["└ ✓ done       Published to", "               everyone"])
+  ).toEqual(["└  ✓ done     Published to", "              everyone"])
+})
+
+it("lines a note up with the steps only when forty cells are left for it", () => {
+  const at = (width: number | undefined) =>
+    noteLines({ theme: plain, width }, "Changed")
+  expect(at(undefined)).toEqual(["│             Changed"])
+  expect(at(54)).toEqual(["│             Changed"])
+  expect(at(53)).toEqual(["│  Changed"])
+})
+
+it("drops a note's empty lines at both ends, not its indentation", () => {
+  expect(noteLines({ theme: plain, width: 40 }, "\n\n  a\n\nb\n\n")).toEqual([
+    "│    a",
+    "│",
+    "│  b",
+  ])
+})
+
+it("puts one cell on the rail for every state, Nerd Font icons or not", () => {
+  const states = [
+    "running",
+    "done",
+    "stopped",
+    "skipped",
+    "asking",
+    "answered",
+    "unanswered",
+  ] as const
+  for (const icons of ["unicode", "nerd", "ascii"] as const) {
+    const theme = createTheme({ icons })
+    for (const state of states) {
+      const [line] = stateLines({ theme, width: 80 }, state, "Build")
+      const text = stripEscapes(line!)
+      expect(text).toMatch(/^[^\uE000-\uF8FF]  \w/)
+      expect(stringWidth(text.slice(0, text.indexOf("Build")))).toBe(14)
+    }
+  }
 })

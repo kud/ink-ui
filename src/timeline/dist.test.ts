@@ -96,7 +96,7 @@ describe("the built entry, with Ink and React not installed", () => {
     expect(result.stderr).toContain("LOADED")
     expect(result.stderr).toContain("answer false")
     expect(result.stdout).toContain(
-      "│ ✓ done       Build · 4s\n│ ◆ your turn  Publish 1.4.0? could not ask\n│ - not run    Publish\n",
+      "✓  done       Build · 4s\n│\n-  no answer  Publish 1.4.0? could not ask\n│\n-  not run    Publish\n",
     )
     expect(result.status).toBe(0)
   })

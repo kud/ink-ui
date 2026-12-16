@@ -6,7 +6,15 @@ import { EventEmitter } from "node:events"
 import { readFileSync } from "node:fs"
 import { setTimeout as wait } from "node:timers/promises"
 import xterm from "@xterm/headless"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import { createTheme } from "../theme/theme.js"
 import { createTimeline, TimelineInterruptedError } from "./create-timeline.js"
 import type { Timeline } from "./create-timeline.js"
@@ -172,7 +180,9 @@ beforeAll(() => {
 
 /** The timeline's own handlers: Ink keeps one that only restores the cursor. */
 const listening = () =>
-  process.listeners("SIGINT").filter((listener) => listener.name === "interrupt").length
+  process
+    .listeners("SIGINT")
+    .filter((listener) => listener.name === "interrupt").length
 
 beforeEach(() => {
   vi.stubEnv("CI", "")
@@ -248,15 +258,47 @@ describe("the shared fixtures", () => {
     expect(process.exitCode).toBe(130)
   })
 
+  it("failed at the first step", async () => {
+    const { timeline, stdout } = open()
+    await timeline
+      .step("Check", () => Promise.reject(new Error("3 tests failed")))
+      .catch(() => {})
+    await timeline.end("stopped", "Nothing was published.")
+    expect(await stdout.text()).toBe(fixture("failed-early"))
+  })
+
+  it("could not ask", async () => {
+    const { timeline, stdin, stdout } = open()
+    stdin.setRawMode = () => {
+      throw new Error("no raw mode")
+    }
+    await release(timeline)
+    expect(await stdout.text()).toBe(fixture("could-not-ask"))
+  })
+
+  it("could not ask, when Ink fails once started", async () => {
+    const { timeline, stdin, stdout } = open({ steps: [] })
+    stdin.setRawMode = (on) => {
+      if (on) throw new Error("no raw mode")
+      return stdin
+    }
+    expect(await timeline.confirm("Go?", { default: true })).toBe(false)
+    await timeline.end("skipped", "Over.")
+    expect(await stdout.text()).toContain("-  no answer  Go? could not ask\n")
+  })
+
   it("piped", async () => {
     const { timeline, stdout } = open({ piped: true })
     await release(timeline, { hint: " Re-run with --yes." })
     expect(stdout.raw).toBe(fixture("piped"))
   })
 
-  it("notes", async () => {
+  it.each([
+    ["notes", 40],
+    ["notes-aligned", 54],
+  ])("%s", async (name, columns) => {
     const { timeline, stdout } = open({
-      columns: 40,
+      columns,
       title: "Commit",
       steps: ["Commit"],
     })
@@ -266,7 +308,7 @@ describe("the shared fixtures", () => {
     timeline.raw("hook: lint passed, 12 files checked, nothing to fix\n")
     await timeline.step("Commit", () => {}, { detail: "1a2b3c4" })
     await timeline.end("done", "1 commit created.")
-    expect(await stdout.text()).toBe(fixture("notes"))
+    expect(await stdout.text()).toBe(fixture(name))
   })
 })
 
@@ -320,7 +362,7 @@ describe("the live line", () => {
     expect(raw).toBe(false)
     expect(stdout.raw).not.toContain("running")
     expect(await stdout.text()).toContain(
-      "Passphrase: ok\n│ ✓ done       Sign\n",
+      "Passphrase: ok\n│\n✓  done       Sign\n",
     )
   })
 
@@ -349,6 +391,47 @@ it("stops reading the keyboard once the live line is gone", async () => {
     terminal: true,
   })
   await timeline.end("done", "Over.")
+})
+
+it("keeps one rail line between entries, and turns the spinner on the rail", async () => {
+  const { timeline, stdout } = open({ steps: [] })
+  timeline.note("First")
+  timeline.note("Second")
+  await timeline.step("Quiet", () => {}, { trace: false })
+  const step = timeline.step("Build", () => wait(LASTING))
+  await vi.waitFor(async () =>
+    expect(await stdout.text()).toMatch(
+      /^┌  Release 1\.4\.0\n│\n│ {13}First\n│\n│ {13}Second\n│\n[⠀-⣿]  running    Build\n$/,
+    ),
+  )
+  await step
+  timeline.raw("from another program\n")
+  await timeline.end("done", "Over.")
+  expect((await stdout.text()).split("Second\n")[1]).toBe(
+    "│\n✓  done       Build\n│\nfrom another program\n│\n└  ✓ done     Over.\n",
+  )
+})
+
+it.each([
+  ["left the cursor mid-line", "Passphrase:"],
+  ["ended its line", "Passphrase:\n"],
+])("starts on a fresh line after a program that %s", async (_, output) => {
+  const { timeline, stdout } = open({ steps: [] })
+  await timeline.step("Sign", () => stdout.write(output), { terminal: true })
+  await timeline.end("done", "Over.")
+  expect((await stdout.text()).replace(/ {20,}/, "")).toBe(
+    "┌  Release 1.4.0\n│\nPassphrase:\n│\n✓  done       Sign\n│\n└  ✓ done     Over.\n",
+  )
+})
+
+it("does not call a vanished terminal the person's own no", async () => {
+  const { timeline, stdin, stdout } = open({ steps: [] })
+  const answer = timeline.confirm("Go?", { default: true })
+  await untilAsked(stdout, "Go?")
+  stdin.emit("end")
+  expect(await answer).toBe(false)
+  await timeline.end("skipped", "Over.")
+  expect(await stdout.text()).toContain("-  no answer  Go? could not ask\n")
 })
 
 describe("the question", () => {
@@ -424,7 +507,7 @@ describe("the question", () => {
     stdout.resize(40)
     await wait(200)
     expect(await stdout.text()).toBe(
-      "┌ Release 1.4.0\n│\n│ ◆ your turn  Publish 1.4.0 to everyone\n│              who follows the stable\n│              channel? (y/N)\n",
+      "┌  Release 1.4.0\n│\n◆  your turn  Publish 1.4.0 to everyone\n│             who follows the stable\n│             channel? (y/N)\n",
     )
     stdin.press("y")
     expect(await answer).toBe(true)
@@ -443,7 +526,7 @@ describe("steps", () => {
     await timeline.step("Quiet", () => {}, { trace: false })
     await timeline.end("done", "Over.")
     expect(stdout.raw).toBe(
-      "┌ Release 1.4.0\n│\n│ ✓ done       Model\n│ ✓ done       Count · 3 files\n│\n└ ✓ done       Over.\n",
+      "┌  Release 1.4.0\n│\n✓  done       Model\n│\n✓  done       Count · 3 files\n│\n└  ✓ done     Over.\n",
     )
   })
 
@@ -455,7 +538,7 @@ describe("steps", () => {
     ).rejects.toBe(broken)
     await timeline.end("stopped", "Over.")
     expect(stdout.raw).toContain(
-      "│ ✗ stopped    A · no disk\n│ - not run    B\n",
+      "✗  stopped    A · no disk\n│\n-  not run    B\n",
     )
   })
 
@@ -463,7 +546,7 @@ describe("steps", () => {
     const { timeline, stdout } = open({ piped: true, steps: ["A", "B"] })
     await timeline.step("A", () => {})
     await timeline.end("done", "Over.")
-    expect(stdout.raw).toContain("│ - not run    B\n│\n└ ✓ done       Over.\n")
+    expect(stdout.raw).toContain("-  not run    B\n│\n└  ✓ done     Over.\n")
   })
 
   it("tells the step about Ctrl-C, and runs nothing after it", async () => {

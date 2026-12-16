@@ -1,7 +1,7 @@
 # The timeline in a window of about 40 columns. See shots.yml.
 out: assets/screenshots
 width: 450
-height: 480
+height: 560
 font_size: 16
 padding: 16
 theme: Catppuccin Mocha

@@ -2,10 +2,12 @@
 // live and the piped path, so this file must never import Ink or React.
 import stringWidth from "string-width"
 import { ansi16Name, ANSI16_NAMES } from "../theme/color-math.js"
+import { glyphSets } from "../theme/glyph-set.js"
 import type { Theme, ThemeColor } from "../theme/theme.js"
 
 export type EndState = "done" | "stopped" | "skipped"
-export type LineState = EndState | "asking" | "running"
+export type LineState =
+  EndState | "asking" | "answered" | "unanswered" | "running"
 
 export type LineContext = {
   theme: Theme
@@ -18,12 +20,18 @@ const WORDS: Record<LineState, string> = {
   stopped: "stopped",
   skipped: "not run",
   asking: "your turn",
+  answered: "answered",
+  unanswered: "no answer",
   running: "running",
 }
 
-/** Glyph, space, the widest word and its gap. Text always starts after it. */
-const HEAD_WIDTH = 13
-const RAIL_WIDTH = 2
+/** The rail, or the glyph standing on it, and its gap. */
+const RAIL_WIDTH = 3
+/** The widest word and its gap. Text always starts after it. */
+const WORD_WIDTH = 11
+const TEXT_AT = RAIL_WIDTH + WORD_WIDTH
+/** A note needs this much room to line up with the steps. */
+const NOTE_ROOM = 40
 
 const RESET = "\u001B[0m"
 const SGR = /\u001B\[[0-9;:]*m/g
@@ -59,7 +67,7 @@ const ascii = (theme: Theme): boolean => theme.icons === "ascii"
 
 export const rails = (theme: Theme) =>
   ascii(theme)
-    ? { top: "+", bar: "|", bottom: "+" }
+    ? { top: "/", bar: "|", bottom: "\\" }
     : { top: "┌", bar: "│", bottom: "└" }
 
 /** Between a label and its detail. */
@@ -70,17 +78,23 @@ const look = (
   theme: Theme,
   state: LineState,
 ): { icon: string; color: ThemeColor } => {
+  // Nerd Font icons are often drawn wider than a cell, which would jog the rail.
+  const glyphs = glyphSets[ascii(theme) ? "ascii" : "unicode"]
   switch (state) {
     case "done":
-      return { icon: theme.glyphs.success, color: theme.colors.success }
+      return { icon: glyphs.success, color: theme.colors.success }
     case "stopped":
-      return { icon: theme.glyphs.error, color: theme.colors.error }
+      return { icon: glyphs.error, color: theme.colors.error }
     case "skipped":
-      return { icon: theme.glyphs.skipped, color: theme.colors.muted }
+      return { icon: glyphs.skipped, color: theme.colors.muted }
     case "asking":
-      return { icon: theme.glyphs.asking, color: theme.colors.accent }
+      return { icon: glyphs.asking, color: theme.colors.accent }
+    case "answered":
+      return { icon: glyphs.answered, color: theme.colors.accent }
+    case "unanswered":
+      return { icon: glyphs.skipped, color: theme.colors.muted }
     case "running":
-      return { icon: theme.glyphs.spinner[0]!, color: theme.colors.accent }
+      return { icon: glyphs.spinner[0]!, color: theme.colors.accent }
   }
 }
 
@@ -163,11 +177,9 @@ const clean = (text: string, theme: Theme): string => {
 const fold = (
   text: string,
   width: number | undefined,
-  indent: number,
+  column: number,
 ): string[] =>
-  width === undefined
-    ? [text]
-    : wrap(text, Math.max(8, width - RAIL_WIDTH - indent))
+  width === undefined ? [text] : wrap(text, Math.max(8, width - column))
 
 export type RowOptions = {
   /** The last line of the timeline: `└`, and no rail under it. */
@@ -176,7 +188,7 @@ export type RowOptions = {
   icon?: string
 }
 
-/** A state, then text. */
+/** A state standing on the rail, then text. */
 export const stateLines = (
   { theme, width }: LineContext,
   state: LineState,
@@ -184,68 +196,67 @@ export const stateLines = (
   { last = false, icon }: RowOptions = {},
 ): string[] => {
   const rail = rails(theme)
+  const dim = { color: theme.colors.dim }
   const { icon: mark, color } = look(theme, state)
+  const paint = (value: string) =>
+    ink(theme, value, { color, bold: state === "stopped" })
   const glyph = icon ?? mark
-  const head = `${glyph} ${WORDS[state]}`
-  const gap = " ".repeat(Math.max(1, HEAD_WIDTH - stringWidth(head)))
-  const quiet = state === "skipped"
+  // The ending's corner takes the rail's column, so its glyph joins the word.
+  const word = last ? `${glyph} ${WORDS[state]}` : WORDS[state]
+  const point = last ? ink(theme, rail.bottom, dim) : paint(glyph)
+  const gap = " ".repeat(Math.max(1, WORD_WIDTH - stringWidth(word)))
+  const hang = `${last ? " " : ink(theme, rail.bar, dim)}${" ".repeat(TEXT_AT - 1)}`
   const body = containColour(
     clean(text, theme)
       .split("\n")
-      .flatMap((line) => fold(line, width, HEAD_WIDTH)),
+      .flatMap((line) => fold(line, width, TEXT_AT)),
   )
-  const bar = ink(theme, rail.bar, { color: theme.colors.dim })
-  const first = last
-    ? ink(theme, rail.bottom, { color: theme.colors.dim })
-    : bar
-  const hang = " ".repeat(HEAD_WIDTH)
   return body.map((line, index) => {
-    const value = quiet ? ink(theme, line, { color: theme.colors.muted }) : line
-    const start =
-      index === 0
-        ? `${first} ${ink(theme, head, { color, bold: state === "stopped" })}${gap}`
-        : `${last ? " " : bar} ${hang}`
+    const value =
+      state === "skipped"
+        ? ink(theme, line, { color: theme.colors.muted })
+        : line
+    const start = index === 0 ? `${point}  ${paint(word)}${gap}` : hang
     return `${start}${value}`.trimEnd()
   })
 }
 
 const BULLET = /^\s*[-*] /
 
-/** Text on the rail with no state. A bullet continues under its text. */
+/** An empty stretch of rail. */
+export const blankLine = ({ theme }: LineContext): string =>
+  ink(theme, rails(theme).bar, { color: theme.colors.dim })
+
+/**
+ * Text with no state, in the column of the steps' text, or against the rail
+ * when that column is too narrow. A bullet continues under its text.
+ */
 export const noteLines = (
   { theme, width }: LineContext,
   text: string,
 ): string[] => {
-  const bar = ink(theme, rails(theme).bar, { color: theme.colors.dim })
+  const bar = blankLine({ theme, width })
+  const aligned = width === undefined || width - TEXT_AT >= NOTE_ROOM
+  const column = aligned ? TEXT_AT : RAIL_WIDTH
+  const margin = " ".repeat(column - 1)
   return containColour(
     clean(text, theme)
+      .replace(/^(?:[ ]*\n)+|\s+$/g, "")
       .split("\n")
       .flatMap((line) => {
         const bullet = BULLET.exec(line)?.[0] ?? ""
-        return fold(line.slice(bullet.length), width, bullet.length).map(
+        return fold(
+          line.slice(bullet.length),
+          width,
+          column + bullet.length,
+        ).map(
           (part, index) =>
             `${index === 0 ? bullet : " ".repeat(bullet.length)}${part}`,
         )
       }),
-  ).map((line) => `${bar} ${line}`.trimEnd())
+  ).map((line) => `${bar}${margin}${line}`.trimEnd())
 }
 
-export const titleLines = ({ theme }: LineContext, title: string): string[] => {
-  const rail = rails(theme)
-  const dim = { color: theme.colors.dim }
-  return [
-    `${ink(theme, rail.top, dim)} ${ink(theme, clean(title, theme), { bold: true })}`,
-    ink(theme, rail.bar, dim),
-  ]
-}
-
-export const endLines = (
-  context: LineContext,
-  state: EndState,
-  text: string,
-): string[] => [
-  ink(context.theme, rails(context.theme).bar, {
-    color: context.theme.colors.dim,
-  }),
-  ...stateLines(context, state, text, { last: true }),
+export const titleLines = ({ theme }: LineContext, title: string): string[] => [
+  `${ink(theme, rails(theme).top, { color: theme.colors.dim })}  ${ink(theme, clean(title, theme), { bold: true })}`,
 ]

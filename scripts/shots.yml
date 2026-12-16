@@ -5,7 +5,7 @@
 out: assets/screenshots
 build: npm run --silent build
 width: 905
-height: 400
+height: 440
 font_size: 16
 padding: 16
 theme: Catppuccin Mocha

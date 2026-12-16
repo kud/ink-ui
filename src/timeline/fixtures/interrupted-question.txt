@@ -1,8 +1,11 @@
-┌ Release 1.4.0
+┌  Release 1.4.0
 │
-│ ✓ done       Check · 212 tests
-│ ✓ done       Build · 4s
-│ ◆ your turn  Publish 1.4.0? interrupted
-│ - not run    Publish
+✓  done       Check · 212 tests
 │
-└ ✗ stopped    Nothing was published.
+✓  done       Build · 4s
+│
+-  no answer  Publish 1.4.0? interrupted
+│
+-  not run    Publish
+│
+└  ✗ stopped  Nothing was published.

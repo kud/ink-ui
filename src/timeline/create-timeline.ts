@@ -4,7 +4,8 @@
 import { detectEnvironment } from "../theme/terminal.js"
 import { createTheme, type Theme } from "../theme/theme.js"
 import {
-  endLines,
+  blankLine,
+  ink,
   noteLines,
   separator,
   stateLines,
@@ -112,7 +113,16 @@ export const createTimeline = ({
     theme,
     width: terminal ? stdout.columns || 80 : undefined,
   })
-  const write = (lines: string[]) => void stdout.write(`${lines.join("\n")}\n`)
+  let spaced = false
+  const write = (lines: string[]) => {
+    spaced = false
+    stdout.write(`${lines.join("\n")}\n`)
+  }
+  /** One empty rail line, never two in a row. */
+  const space = () => {
+    if (!spaced) write([blankLine(context())])
+    spaced = true
+  }
 
   const interrupt = () => {
     if (!signal.aborted) return abort.abort(new TimelineInterruptedError())
@@ -125,6 +135,7 @@ export const createTimeline = ({
   const live = { theme, stdin, stdout, onInterrupt: interrupt }
 
   const skipWaiting = () => {
+    if (waiting.size) space()
     for (const label of waiting) write(stateLines(context(), "skipped", label))
     waiting.clear()
   }
@@ -178,8 +189,19 @@ export const createTimeline = ({
     ) => {
       assertOpen()
       waiting.delete(label)
+      // Before the step, so its live line is already where the finished one goes.
+      space()
       const stopDrawing =
         canDraw && !handOver ? drawWhile(label) : async () => {}
+      const settle = async () => {
+        await stopDrawing()
+        if (!handOver) return
+        // The program that had the terminal wrote after the last rail line, and
+        // may have left the cursor mid-line. A row of spaces wraps only then.
+        spaced = false
+        if (canDraw)
+          stdout.write(`${" ".repeat(stdout.columns || 80)}\r\u001B[K`)
+      }
       const interrupted = whenInterrupted()
       const between = separator(theme)
       try {
@@ -187,9 +209,10 @@ export const createTimeline = ({
           ? interrupted.promise
           : (async () => run({ signal }))()
         const result = await Promise.race([work, interrupted.promise])
-        await stopDrawing()
+        await settle()
         if (trace) {
           const fact = typeof detail === "function" ? detail(result) : detail
+          space()
           write(
             stateLines(
               context(),
@@ -200,8 +223,9 @@ export const createTimeline = ({
         }
         return result
       } catch (error) {
-        await stopDrawing()
+        await settle()
         const reason = reasonFrom(error).trimEnd()
+        space()
         write(
           stateLines(
             context(),
@@ -220,13 +244,17 @@ export const createTimeline = ({
 
     note: (text) => {
       assertOpen()
+      if (!text.trim()) return
+      space()
       write(noteLines(context(), text))
     },
 
     raw: (text) => {
       assertOpen()
       const body = text.replace(/\n+$/, "")
-      if (body) stdout.write(`${body}\n`)
+      if (!body) return
+      space()
+      write([body])
     },
 
     confirm: async (question, { default: enterMeansYes = false } = {}) => {
@@ -236,40 +264,52 @@ export const createTimeline = ({
         return false
       }
       if (!interactive || signal.aborted) return decline()
+      space()
       let drawn: Live | undefined
       let closed = () => {}
+      let gone = () => {}
       let answer: "yes" | "no" | "could not ask"
       try {
         const { askQuestion } = await loadLive()
-        const yes = await new Promise<boolean>((resolve) => {
+        const yes = await new Promise<boolean>((resolve, reject) => {
           closed = () => resolve(false)
+          gone = () => reject(new Error("the terminal is gone"))
           if (signal.aborted) return closed()
-          stdin.once("end", closed)
-          stdin.once("close", closed)
+          stdin.once("end", gone)
+          stdin.once("close", gone)
           signal.addEventListener("abort", closed, { once: true })
-          drawn = askQuestion({ ...live, question, enterMeansYes, onAnswer: resolve })
+          drawn = askQuestion({
+            ...live,
+            question,
+            enterMeansYes,
+            onAnswer: resolve,
+            onFailure: reject,
+          })
         })
         answer = yes ? "yes" : "no"
       } catch {
         // Say so: a plain "no" would read as the person's own answer.
         answer = "could not ask"
       } finally {
-        stdin.off("end", closed)
-        stdin.off("close", closed)
+        stdin.off("end", gone)
+        stdin.off("close", gone)
         signal.removeEventListener("abort", closed)
         await drawn?.close().catch(() => {})
       }
       const accepted = answer === "yes" && !signal.aborted
       const said = signal.aborted ? "interrupted" : answer
-      write(stateLines(context(), "asking", `${question} ${said}`))
+      const state = said === "yes" || said === "no" ? "answered" : "unanswered"
+      const shown = ink(theme, said, { bold: true })
+      write(stateLines(context(), state, `${question} ${shown}`))
       return accepted || decline()
     },
 
     end: async (state, text) => {
       if (ended) return
       ended = true
-skipWaiting()
-      write(endLines(context(), state, text))
+      skipWaiting()
+      space()
+      write(stateLines(context(), state, text, { last: true }))
       process.off("SIGINT", interrupt)
       if (signal.aborted) process.exitCode = 130
     },
