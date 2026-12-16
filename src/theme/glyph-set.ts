@@ -21,6 +21,12 @@ export type GlyphSet = {
   warning: string
   info: string
   pending: string
+  /** A step that never ran: no result, rather than not yet. */
+  skipped: string
+  /** A question waiting for its answer. */
+  asking: string
+  /** A question that has its answer. */
+  answered: string
   /** The selected row's pointer in a list. */
   pointer: string
   /** A filled dot — a focused panel, a toggle that is on. */
@@ -56,6 +62,9 @@ const UNICODE: GlyphSet = {
   warning: "⚠",
   info: "ℹ",
   pending: "◌",
+  skipped: "-",
+  asking: "◆",
+  answered: "◇",
   pointer: "❯",
   dot: "●",
   dotEmpty: "○",
@@ -86,6 +95,9 @@ const ASCII: GlyphSet = {
   warning: "!",
   info: "i",
   pending: "o",
+  skipped: "-",
+  asking: "*",
+  answered: "o",
   pointer: ">",
   dot: "*",
   dotEmpty: "o",

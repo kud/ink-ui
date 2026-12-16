@@ -301,6 +301,7 @@ between apps. `⌫` is shown, `esc` implied.
 | A bounded measurement — disk, quota, a score | `Meter`, quiet `secondary` until `warning` / `critical` is crossed, then the hue *and* `⚠` / `✗` |
 | The same progress in the terminal's tab or taskbar | `useTerminalProgress({ value, state })` beside the bar — OSC 9;4 on Ink's side channel, a no-op where unsupported, cleared on unmount and exit |
 | Busy with nothing to measure | `Spinner` with `type` (`dots` · `line` · `arc` · `pulse` · `bounce`) — one shared Ink clock, a still frame when piped or under `NO_MOTION` / `REDUCE_MOTION` |
+| A command that runs its steps once and exits, with a question or two | `createTimeline` from `@kud/ink-ui/timeline`, not a component: never mount an app for it, and import nothing else from ink-ui before it, or a pipe loads Ink for nothing |
 | A URL the reader can open | `Link` — OSC 8 where the terminal draws it, `text (url)` where it cannot; never print a raw escape yourself |
 | A rule between sections | `Divider`, optionally labelled, `light` / `heavy` / `double` / `dashed`; `Spacer size` for a fixed gap, bare `Spacer` to push siblings apart |
 | App chrome | `Page` as the frame of every screen, with `useAppKeys` once at the root; `Banner` at the top of a non-paged CLI, `Header` per section, `LoadingScreen` while booting |
@@ -536,7 +537,7 @@ importing `colors`: `theme.glyphs` is the `ascii` set on a locale that is not
 UTF-8, mirroring shui's, and a `✓` on such a terminal is a box nobody can
 read.
 
-**ESM only.** `import`, never `require`. Node ≥ 20, with `ink` ≥ 7 and
+**ESM only.** `import`, never `require`. Node ≥ 22, with `ink` ≥ 7 and
 `react` ≥ 19 as peer dependencies the consuming project installs itself.
 
 ## Traps

@@ -235,6 +235,27 @@ useInput((input) => input === "d" && setConfirming(true), { isActive: isTop })
 
 The legend, at the root and over a dialog: [assets/screenshots/layers-keyhelp.png](assets/screenshots/layers-keyhelp.png). A popover and an overlay: [assets/screenshots/layers-kinds.png](assets/screenshots/layers-kinds.png). Without colour and with the `ascii` glyphs: [assets/screenshots/layers-levels.png](assets/screenshots/layers-levels.png).
 
+### Timeline
+
+For a command that runs its steps once and exits. It has its own entry point, and in a pipe it prints plain lines without loading Ink or React.
+
+```ts
+import { createTimeline } from "@kud/ink-ui/timeline"
+
+const timeline = createTimeline({ title: "Release 1.4.0" })
+await timeline.step("Build", build, { detail: "3 files, 48 kB" })
+if (await timeline.confirm("Publish 1.4.0?")) {
+  await timeline.step("Publish", publish)
+  await timeline.end("done", "1.4.0 is published.")
+} else await timeline.end("skipped", "Nothing was published.")
+```
+
+![a release on the timeline](assets/screenshots/timeline.png)
+
+Waiting for an answer: [assets/screenshots/timeline-question.png](assets/screenshots/timeline-question.png). A failure: [assets/screenshots/timeline-failed.png](assets/screenshots/timeline-failed.png), and in forty columns: [assets/screenshots/timeline-narrow.png](assets/screenshots/timeline-narrow.png). These come from `scripts/shots.yml` and `scripts/shots-narrow.yml`; `npm run demo:timeline` runs the same example.
+
+### Colour constants
+
 The dark-palette constants remain plain objects for code that predates themes:
 
 ```ts

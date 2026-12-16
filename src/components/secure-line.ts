@@ -16,6 +16,17 @@ const stty = (fd: number, args: string[], capture = false) => {
 }
 
 /**
+ * Remember the terminal's settings, and hand back how to restore them: a
+ * program killed at a hidden prompt leaves echo off behind it.
+ */
+export const keepTerminal = (stdin: SecureStdin): (() => void) => {
+  const { fd } = stdin
+  if (!stdin.isTTY || typeof fd !== "number") return () => {}
+  const saved = stty(fd, ["-g"], true)
+  return () => void (saved && stty(fd, [saved]))
+}
+
+/**
  * Whether a secure read can start now. It cannot without a terminal, and it
  * cannot while another `useInput` holds raw mode: the terminal would stay
  * non-canonical and Ink would read the keystrokes first.

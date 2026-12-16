@@ -1,0 +1,11 @@
+┌  Release 1.4.0
+│
+✓  done       Check · 212 tests
+│
+✓  done       Build · 4s
+│
+-  no answer  Publish 1.4.0? interrupted
+│
+-  not run    Publish
+│
+✗  stopped    Nothing was published.

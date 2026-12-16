@@ -1,0 +1,16 @@
+┌  Commit
+│
+│             feat(parser): accept a trailing comma in
+│             every list
+│
+│             - keep the old error for a double comma,
+│               because scripts match on it
+│             - see
+│               https://example.com/issues/a-very-long
+│               -address/that-cannot-fit/412
+│
+hook: lint passed, 12 files checked, nothing to fix
+│
+✓  done       Commit · 1a2b3c4
+│
+✓  done       1 commit created.

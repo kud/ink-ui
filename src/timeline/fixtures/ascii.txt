@@ -1,0 +1,11 @@
+/  Release 1.4.0
+|
++  done       Check - 212 tests
+|
++  done       Build - 4s
+|
+o  answered   Publish 1.4.0? yes
+|
++  done       Publish
+|
++  done       1.4.0 is published.

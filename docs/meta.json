@@ -12,6 +12,7 @@
     "loading-screen",
     "key-value",
     "selectable-row",
+    "timeline",
     "design-tokens"
   ]
 }

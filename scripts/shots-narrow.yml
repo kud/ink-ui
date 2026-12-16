@@ -1,0 +1,12 @@
+# The timeline in a window of about 40 columns. See shots.yml.
+out: assets/screenshots
+width: 450
+height: 560
+font_size: 16
+padding: 16
+theme: Catppuccin Mocha
+settle: 5s
+path: [node_modules/.bin]
+command: tsx src/demo/timeline.ts --fail
+shots:
+  - name: timeline-narrow

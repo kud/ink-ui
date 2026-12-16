@@ -1,0 +1,11 @@
+┌  Release 1.4.0
+│
+✓  done       Check · 212 tests
+│
+✗  stopped    Build · exit 1
+│             src/index.ts: missing
+│             export
+│
+-  not run    Publish
+│
+✗  stopped    Nothing was published.
