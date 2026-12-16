@@ -1,6 +1,7 @@
 // The timeline's engine. Ink and React are reached only through the dynamic
 // import in `loadLive`, so a piped run never pays for them: keep it that way
 // (`src/timeline/dist.test.ts` runs the built entry with neither installed).
+import { keepTerminal } from "../components/secure-line.js"
 import { detectEnvironment } from "../theme/terminal.js"
 import { createTheme, type Theme } from "../theme/theme.js"
 import {
@@ -193,9 +194,11 @@ export const createTimeline = ({
       space()
       const stopDrawing =
         canDraw && !handOver ? drawWhile(label) : async () => {}
+      const restore = handOver ? keepTerminal(stdin) : () => {}
       const settle = async () => {
         await stopDrawing()
         if (!handOver) return
+        restore()
         // The program that had the terminal wrote after the last rail line, and
         // may have left the cursor mid-line. A row of spaces wraps only then.
         spaced = false

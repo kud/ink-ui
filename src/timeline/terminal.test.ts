@@ -103,4 +103,22 @@ await t.end("done", "Committed.")`,
     expect(seen).toContain("length 8\n│\n✓  done       Sign\n")
     expect(seen).toContain("└  ✓ done     Committed.")
   }, 20_000)
+
+  it("turns echo back on after a program killed at a hidden prompt", async () => {
+    const seen = await inTerminal(
+      "killed",
+      `import { spawn, spawnSync } from "node:child_process"
+const t = createTimeline({ title: "Commit" })
+await t.step("Sign", () => new Promise((resolve) => {
+  const ask = "stty -echo; kill -9 $$"
+  spawn("sh", ["-c", ask], { stdio: "inherit" }).on("close", resolve)
+}), { terminal: true })
+await t.step("Push", ${LIVE})
+const { stdout } = spawnSync("stty", ["-a"], { stdio: ["inherit", "pipe", "inherit"], encoding: "utf8" })
+t.raw(/(^|\\s)-echo(\\s|;|$)/.test(stdout) ? "echo is off" : "echo is on")
+await t.end("done", "Committed.")`,
+      [],
+    )
+    expect(seen).toContain("echo is on")
+  }, 20_000)
 })
