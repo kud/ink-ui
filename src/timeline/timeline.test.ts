@@ -174,8 +174,11 @@ const untilAsked = async (stdout: Screen, question = "Publish 1.4.0?") => {
 }
 
 // Vitest swaps the console for one without the constructor Ink patches with.
+// @types/node 26 declares `console.Console` read-only, so restore it through a
+// writable view of the same object.
 beforeAll(() => {
-  console.Console ??= Console
+  const patchable = console as { Console?: typeof Console }
+  patchable.Console ??= Console
 })
 
 /** The timeline's own handlers: Ink keeps one that only restores the cursor. */
