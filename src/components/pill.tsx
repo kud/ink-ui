@@ -23,7 +23,7 @@ type PillProps = {
    * the hue over the ground from `tonalColors`, inked in the hue: the
    * quietest filled form, for what the frame says about itself rather than
    * row data. The default stays solid so nothing already rendered moves.
- */
+   */
   tone?: PillTone
   /**
    * Tonal only: the thing you are ON takes the stronger tint from
@@ -49,15 +49,17 @@ type PillProps = {
 // "green" is the user's theme and there is nothing to measure at render time.
 // The pairs match shui's pill, which is the same component one layer down — a
 // label that reads in one and not the other is the kind of drift nobody notices
-// until the two sit side by side in a screenshot.
+// until the two sit side by side in a screenshot. White is ANSI 15, bright
+// white, as the CLI design system's `color.ink` states: ANSI 7 is a light grey
+// in most themes and reads as a dimmed label on the fill.
 const INK: Record<PillVariant, string> = {
   success: "black",
-  error: "white",
+  error: "whiteBright",
   warning: "black",
   info: "black",
   accent: "black",
-  muted: "white",
-  group: "white",
+  muted: "whiteBright",
+  group: "whiteBright",
 }
 
 /**
@@ -216,13 +218,16 @@ export const Pill = ({
   // pill the ink stays the variant's tonal ink either way — a tint is already
   // the quietest form, and measuring a second ink for it would invent a tier.
   const fill = explicit ?? style.fill
-  const ink =
-    explicit && tone !== "tonal" ? inkFor(explicit) : style.ink
+  const ink = explicit && tone !== "tonal" ? inkFor(explicit) : style.ink
   // Brackets carry no fill, so they take the variant's hue as ink — a soft
   // fill is too dark to read as text on the ground it was made to sit on.
   if (fill === undefined || ascii)
     return (
-      <Text color={explicit ?? (tone === "tonal" ? style.ink : theme.colors[variant])}>
+      <Text
+        color={
+          explicit ?? (tone === "tonal" ? style.ink : theme.colors[variant])
+        }
+      >
         [{children}]
       </Text>
     )
