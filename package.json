@@ -28,6 +28,7 @@
     "demo": "tsx src/demo/index.tsx",
     "demo:timeline": "tsx src/demo/timeline.ts",
     "sync:timeline": "node scripts/sync-timeline-fixtures.mjs",
+    "sync:spec": "node scripts/sync-spec.mjs",
     "typecheck": "tsc --noEmit",
     "check:agents": "node scripts/check-agents-md.mjs",
     "test": "vitest run",
