@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 
 ---
+## 0.49.0 — 2026-12-19
+
+### Changed
+
+- **`Pill` ink is brighter on dark fills.** The error, muted and group pills now use bright white (ANSI 15) instead of ANSI 7, which read as dimmed on the fill. ([cc89edc](https://github.com/kud/ink-ui/commit/cc89edc))
+
+### Highlights
+
+- **`Pill` is checked against the CLI design system.** Each Pill case from `kud/cli-design-system` v0.1.0 is rendered and compared with its expected plain and styled output; `npm run sync:spec` refreshes the copy. ([cc89edc](https://github.com/kud/ink-ui/commit/cc89edc))
+
+<details>
+<summary>Internal (1 commit)</summary>
+
+- Moved the toolchain to TypeScript 6, Vitest 5, tsup 9, string-width 9 and @types/node 26. ([42f849d](https://github.com/kud/ink-ui/commit/42f849d7e19844c1a0a7365b0fd3b7a810a59c03))
+
+</details>
+
+---
+
 
 ## 0.48.0 — 2026-12-16
 
