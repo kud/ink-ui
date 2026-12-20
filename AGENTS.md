@@ -617,3 +617,7 @@ component needs a `.test.tsx` beside it, and the public surface is whatever
 `npm run build` and `npm run check:agents` before committing; the last one
 fails the moment this file cites a symbol the index does not export, so cite
 nothing before it ships.
+
+## Spec first
+
+This package is a kit that implements [kud/cli-design-system](https://github.com/kud/cli-design-system); the spec is the base and the kit interprets it, never the other way round. A new component, or a new variant or behaviour of an existing one, starts there: its spec under `components/<name>/`, its conformance cases and its `implementations.json` entry, tagged. Only then is it implemented here against that tag. A component that exists here with no spec behind it is a gap to file upstream, not a precedent.
