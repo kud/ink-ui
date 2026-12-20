@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 
 ---
+## 0.50.0 — 2026-12-20
+
+### Changed
+
+- **Every grey reaches WCAG AA contrast (4.5:1) on a dark terminal.** `colors.secondary` is now `#BCBCBC` (256-colour 250), `colors.muted` and `colors.pending` `#9E9E9E` (247) and `colors.dim` `#8A8A8A` (245), read from `@kud/glyphs` 0.7.0. `muted` no longer stands for what `dimColor` measures: it is a fixed grey a theme cannot repaint.
+- **Solid `Pill` labels are black on every fill.** The error, muted and group pills drop white ink, which read at 2.4 to 3.2:1, for black at 6.7 to 8.7:1. Checked against `kud/cli-design-system` v0.4.0.
+
+---
+
 ## 0.49.1 — 2026-12-20
 
 ### Fixed

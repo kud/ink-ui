@@ -193,23 +193,20 @@ describe("pillStyle", () => {
     expect(pillStyle("accent", "solid", true).bold).toBe(false)
   })
 
-  // 231 is outside the palette themes repaint; sixteen colours have no 231,
-  // so there the white falls back to bright white.
-  it("inks white solid pills with 231, bright white on sixteen colours", () => {
+  // Spec v0.4.0: every solid fill takes black ink, which reaches 4.5:1 on
+  // each where white does not, at every depth.
+  it("inks every solid pill black, at 256 and sixteen colours", () => {
     const at = (colorLevel: "ansi256" | "ansi16") =>
       createTheme({
         capabilities: { ...detectEnvironment(), colorLevel },
         background: "dark",
       })
-    expect(pillStyle("error", "solid", false, at("ansi256")).ink).toBe(
-      "ansi256(231)",
-    )
-    expect(pillStyle("error", "solid", false, at("ansi16")).ink).toBe(
-      "whiteBright",
-    )
-    expect(pillStyle("success", "solid", false, at("ansi256")).ink).toBe(
-      "black",
-    )
+    for (const variant of ["error", "muted", "group", "success"] as const)
+      for (const level of ["ansi256", "ansi16"] as const)
+        expect(
+          pillStyle(variant, "solid", false, at(level)).ink,
+          `${variant} ${level}`,
+        ).toBe("black")
   })
 })
 

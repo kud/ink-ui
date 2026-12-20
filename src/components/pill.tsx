@@ -49,7 +49,9 @@ type PillProps = {
 // "green" is the user's theme and there is nothing to measure at render time.
 // The pairs match shui's pill, which is the same component one layer down — a
 // label that reads in one and not the other is the kind of drift nobody notices
-// until the two sit side by side in a screenshot. White is 256-colour index
+// until the two sit side by side in a screenshot. Since spec v0.4.0 every
+// solid variant takes black: on these fills white stays under 4.5:1. Where a
+// white ink is still drawn it is 256-colour index
 // 231, as the CLI design system's `color.ink` states: 0 to 15 are the
 // terminal's palette, which themes repaint (Catppuccin Mocha's bright white 15
 // is a grey that leaves EPIC and FAILED barely legible), while 231 is the
@@ -59,12 +61,12 @@ const WHITE = "ansi256(231)"
 
 const INK: Record<PillVariant, string> = {
   success: "black",
-  error: "whiteBright",
+  error: "black",
   warning: "black",
   info: "black",
   accent: "black",
-  muted: "whiteBright",
-  group: "whiteBright",
+  muted: "black",
+  group: "black",
 }
 
 // The table's ink at the theme's depth: `whiteBright` becomes the

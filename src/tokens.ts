@@ -28,11 +28,10 @@ export const palette = {
   cyan: glyphColors.info.hex,
   purple: glyphColors.group.hex,
   ink: "#E4E4EC",
+  // The three neutrals are fixed greys from the 256-colour ramp, each at
+  // least 4.5:1 on the dark ground (CLI design system v0.4.0, glyphs 0.7.0).
   grey: glyphColors.secondary.hex,
-  // glyphs leaves `muted` on the terminal palette (hex null); this is what
-  // `dimColor` measures on the dark ground, and what `colors.muted` has
-  // always been.
-  slate: "#75767E",
+  slate: glyphColors.muted.hex,
   dusk: glyphColors.dim.hex,
   selection: "#30364A",
   track: glyphColors.track.hex,
@@ -45,14 +44,13 @@ export type Palette = (typeof palette)[keyof typeof palette]
 /**
  * `secondary` is the third neutral: text that is context rather than the
  * answer — a row's labels beside its title — and must read as its own tier.
- * Default foreground is the answer, `muted` (measured #75767E) is furniture,
- * and a middle tier drawn in either of those is not "quiet", it is absent: on
- * a dark ground `dimColor` inks at L* 50 and the eye files it with the age
- * column. Hex rather than an ANSI name because the tier only exists as a
- * measured step — `#999999` is L* 63, 5.9:1 on `#1c1c28` and 13 L* above the
- * faint, which reads as a decision; `#888888` is 7 L* above it and reads as a
- * rendering wobble. Tuned to the dark ground every consumer already commits
- * to; a light-theme terminal would need its own value.
+ * Default foreground is the answer, `muted` (#9E9E9E, 256-colour 247) is
+ * furniture, and a middle tier drawn in either of those is not "quiet", it is
+ * absent. Hex rather than an ANSI name because the tier only exists as a
+ * measured step: `#BCBCBC` (250) is 8.6:1 on the dark ground, a clear step
+ * above `muted` at 6.1:1 and `dim` (#8A8A8A, 245) at 4.8:1. Tuned to the
+ * dark ground every consumer already commits to; the light layer in
+ * `theme.ts` carries its own values.
  *
  * `track` is the unlit ground of a measured strip: the empty part of a
  * `ProgressBar`, and the base of a `SkeletonBar` standing in for text that

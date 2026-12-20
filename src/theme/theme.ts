@@ -30,12 +30,7 @@ import {
   tonalColors as TONAL_DARK,
   tonalStrongColors as TONAL_STRONG_DARK,
 } from "../tokens.js"
-import {
-  ansi16Name,
-  ansi256,
-  hexToAnsi256,
-  mix,
-} from "./color-math.js"
+import { ansi16Name, ansi256, hexToAnsi256, mix } from "./color-math.js"
 import { glyphSets, type GlyphSet, type GlyphSetName } from "./glyph-set.js"
 import {
   detectEnvironment,
@@ -148,19 +143,12 @@ export type Theme = {
 
 type Spec = { ansi16: number; ansi256: number | undefined; dark: string }
 
-/**
- * `muted` is the one glyphs token whose hex is `null` — "stay on the terminal
- * palette". On the dark ground ink-ui has always drawn it as `#75767E`, what
- * `dimColor` measures there, and `colors.muted` keeps that value.
- */
-const MUTED_ON_DARK = palette.slate
-
 const fromGlyphs = (role: keyof typeof glyphColors): Spec => {
   const value = glyphColors[role]
   return {
     ansi16: value.ansi16,
     ansi256: value.ansi256,
-    dark: value.hex ?? MUTED_ON_DARK,
+    dark: value.hex,
   }
 }
 
@@ -243,7 +231,11 @@ const TONAL_STRONG_LIGHT = mapFill((role) => ({
   ink: LIGHT[role],
 }))
 
-const PRIORITY_DARK = { ink: palette.ink, grey: palette.grey, slate: palette.slate }
+const PRIORITY_DARK = {
+  ink: palette.ink,
+  grey: palette.grey,
+  slate: palette.slate,
+}
 const PRIORITY_LIGHT = { ink: "#1F2328", grey: "#57606A", slate: "#8C959F" }
 
 const priorityTiers = <T>(tiers: {
@@ -259,8 +251,8 @@ const priorityTiers = <T>(tiers: {
 })
 
 /** The 16-colour ANSI slot each fill role takes as a background. */
-const FILL_ANSI16: Record<FillRole, number> = mapFill((role) =>
-  SPECS[role].ansi16,
+const FILL_ANSI16: Record<FillRole, number> = mapFill(
+  (role) => SPECS[role].ansi16,
 )
 
 export type CreateThemeOptions = {
@@ -304,10 +296,8 @@ const resolveColor = (
   )
 }
 
-const atDepth = (
-  hex: string,
-  depth: "truecolor" | "ansi256",
-): string => (depth === "truecolor" ? hex : ansi256(hexToAnsi256(hex)))
+const atDepth = (hex: string, depth: "truecolor" | "ansi256"): string =>
+  depth === "truecolor" ? hex : ansi256(hexToAnsi256(hex))
 
 /**
  * Resolve a theme. Pure: the same options always give the same theme, and
@@ -319,11 +309,14 @@ export const createTheme = (options: CreateThemeOptions = {}): Theme => {
   const capabilities = options.capabilities ?? detectEnvironment()
   const detected = policyFor(capabilities)
   const background = options.background ?? capabilities.background ?? "dark"
-  const name: ThemeName = !detected.color ? "plain" : (options.name ?? "default")
+  const name: ThemeName = !detected.color
+    ? "plain"
+    : (options.name ?? "default")
   // Asking for `plain` is asking for no colour, so the policy says so too and
   // every caller-supplied colour is dropped with the tokens.
   const policy: ThemePolicy = { ...detected, color: name !== "plain" }
-  const colorLevel: ColorLevel = name === "plain" ? "none" : capabilities.colorLevel
+  const colorLevel: ColorLevel =
+    name === "plain" ? "none" : capabilities.colorLevel
   const icons: GlyphSetName =
     options.icons ??
     (!policy.unicode ? "ascii" : getIconMode() === "nerd" ? "nerd" : "unicode")
@@ -428,7 +421,11 @@ export const createTheme = (options: CreateThemeOptions = {}): Theme => {
  */
 export const validateTheme = (theme: Partial<Theme>): string[] => {
   const missing: string[] = []
-  const check = (group: string, value: object | undefined, keys: readonly string[]) => {
+  const check = (
+    group: string,
+    value: object | undefined,
+    keys: readonly string[],
+  ) => {
     if (!value) {
       missing.push(group)
       return
