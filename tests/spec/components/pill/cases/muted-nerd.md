@@ -6,4 +6,4 @@ glyphs: nerd
 ground: dark
 ---
 
-A quiet classification: a draft. Filled with `muted` (8), ink white.
+A quiet classification: a draft. Filled with `muted` (8), ink white (231).
