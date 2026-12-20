@@ -1,5 +1,6 @@
-// Copies the conformance cases from kud/cli-design-system, where the contract
-// lives, into tests/spec/ so the tests stay offline. To take a new version:
+// Copies the conformance cases and implementations.json from
+// kud/cli-design-system, where the contract lives, into tests/spec/ so the
+// tests and the spec-first check stay offline. To take a new version:
 //
 //   node scripts/sync-spec.mjs v0.2.0                      # from GitHub
 //   node scripts/sync-spec.mjs v0.2.0 --from ../cli-design-system   # a local clone
@@ -14,6 +15,7 @@ import { dirname } from "node:path"
 const REPO = "kud/cli-design-system"
 const PATHS = [
   /^foundations\/tokens\.json$/,
+  /^implementations\.json$/,
   /^components\/pill\/cases\/[^/]+$/,
 ]
 

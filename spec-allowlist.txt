@@ -1,0 +1,54 @@
+# Components ink-ui exported before the CLI design system specified them.
+# This list only shrinks: once a component has an entry in implementations.json
+# (ink-ui) at the synced tag, or is no longer exported, `npm run check:spec`
+# fails until its line goes. A new component never lands here: spec it first in
+# kud/cli-design-system. Checked by scripts/check-spec-first.mjs.
+Banner
+Badge
+Header
+Spinner
+Table
+FooterHints
+Page
+KeyValue
+LoadingScreen
+Panel
+Card
+Columns
+SelectableRow
+Select
+MultiSelect
+TextInput
+EmailInput
+PasswordInput
+ConfirmInput
+UnorderedList
+OrderedList
+ScrollView
+Tabs
+CommandPalette
+FocusScope
+FocusItem
+FocusRing
+LayerHost
+Layer
+KeyHelpProvider
+KeyHelp
+KeyLegend
+FilterBar
+Switch
+Toggle
+ToggleSwitch
+UpdateBanner
+ProgressBar
+Meter
+Link
+Divider
+Spacer
+SkeletonBar
+SkeletonRows
+StatusMessage
+Alert
+Toast
+ThemeProvider
+timeline

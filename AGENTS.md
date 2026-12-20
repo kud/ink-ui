@@ -621,3 +621,5 @@ nothing before it ships.
 ## Spec first
 
 This package is a kit that implements [kud/cli-design-system](https://github.com/kud/cli-design-system); the spec is the base and the kit interprets it, never the other way round. A new component, or a new variant or behaviour of an existing one, starts there: its spec under `components/<name>/`, its conformance cases and its `implementations.json` entry, tagged. Only then is it implemented here against that tag. A component that exists here with no spec behind it is a gap to file upstream, not a precedent.
+
+`npm run check:spec` enforces it in CI: every component `src/index.ts` exports (and every subpath entry) needs an entry in `implementations.json` for ink-ui at the tag in `tests/spec/VERSION`. The components that shipped before their spec are listed in `spec-allowlist.txt`, which only shrinks: never add to it, spec the component instead.

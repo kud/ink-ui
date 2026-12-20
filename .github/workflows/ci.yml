@@ -26,5 +26,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:agents
+      - run: npm run check:spec
       - run: npm test
       - run: npm run build
