@@ -31,6 +31,7 @@
     "sync:spec": "node scripts/sync-spec.mjs",
     "typecheck": "tsc --noEmit",
     "check:agents": "node scripts/check-agents-md.mjs",
+    "check:spec": "node scripts/check-spec-first.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
