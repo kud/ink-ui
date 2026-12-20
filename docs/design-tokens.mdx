@@ -15,14 +15,14 @@ import type { Color, Palette, PriorityColor, Spacing } from "@kud/ink-ui";
 | Token                   | Value     | Semantic use                                     |
 | ----------------------- | --------- | ------------------------------------------------ |
 | `colors.accent`         | `#FF8C00` | Primary highlight, cursor, active tab            |
-| `colors.secondary`      | `#999999` | Context beside the answer                        |
-| `colors.muted`          | `#75767E` | Dimmed text, table headers                       |
-| `colors.dim`            | `#5C5E73` | Rules and separators only, never text            |
+| `colors.secondary`      | `#BCBCBC` | Context beside the answer                        |
+| `colors.muted`          | `#9E9E9E` | Dimmed text, table headers                       |
+| `colors.dim`            | `#8A8A8A` | Rules and separators only, never text            |
 | `colors.success`        | `#5FD7A7` | Positive states, with `✓` or a word              |
 | `colors.error`          | `#FF5364` | Failures and errors, with `✗` or a word          |
 | `colors.warning`        | `#FFB400` | Caution states, with `⚠` or a word               |
 | `colors.info`           | `#89DDFF` | Neutral informational, with `ℹ` or a word        |
-| `colors.pending`        | `#75767E` | Queued or waiting, no hue                        |
+| `colors.pending`        | `#9E9E9E` | Queued or waiting, no hue                        |
 | `colors.group`          | `#C792EA` | Container header (an epic)                       |
 | `colors.ticket`         | `#FFCB6B` | Ticket key, such as `SHOP-1234`                  |
 | `colors.pr`             | `#FF8C00` | PR or issue number, such as `#123`               |
@@ -33,7 +33,7 @@ import type { Color, Palette, PriorityColor, Spacing } from "@kud/ink-ui";
 | `colors.track`          | `#2B323D` | Unfilled ground: progress track, skeleton bars   |
 | `colors.trackHighlight` | `#6B7480` | Skeleton shimmer crest                           |
 
-Every value is drawn from `palette`, tuned to the dark ground `#1a1b27`: dark-only, truecolour assumed, and chalk downsamples on a 256-colour terminal. `priorityColors` steps priority by lightness: `highest` and `high` `#E4E4EC`, `medium` `#999999`, `low` and `lowest` `#75767E`.
+Every value is drawn from `palette`, tuned to the dark ground `#1a1b27`: dark-only, truecolour assumed, and chalk downsamples on a 256-colour terminal. `priorityColors` steps priority by lightness: `highest` and `high` `#E4E4EC`, `medium` `#BCBCBC`, `low` and `lowest` `#9E9E9E`.
 
 `Color` is the union of these token values, so you can type props that accept a palette colour.
 

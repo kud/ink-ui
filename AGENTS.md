@@ -355,17 +355,17 @@ two of them end up doing one job.
   label and its underline, the focused thing, the app's own mark. One `accent`
   per region: two on a row fight, which is why `group` is deliberately not the
   accent hue.
-- **`secondary`** (`#999999`) is the third neutral, text that is *context
+- **`secondary`** (`#BCBCBC`, 256-colour 250) is the third neutral, text that is *context
   rather than the answer* — a row's labels beside its title — and must read as
   its own tier. The default foreground is the answer, `muted` is furniture, and
-  a middle tier drawn in either of those is not "quiet", it is absent: on a
-  dark ground `dimColor` inks at L* 50 and the eye files it with the age
-  column. It is a hex because the tier only exists as a measured step, tuned to
+  a middle tier drawn in either of those is not "quiet", it is absent. It is a hex because the tier only exists as a measured step, tuned to
   the dark ground every consumer already commits to. It has no soft twin
   because it is never a fill.
-- **`muted`** (`#75767E`, what `dimColor` measures on this ground) is
-  furniture: the frame, hint labels, facts, the counter, an age. Everything the
-  reader may skip. `dim` is one step below, for rules and separators only.
+- **`muted`** (`#9E9E9E`, 256-colour 247) is furniture: the frame, hint
+  labels, facts, the counter, an age. Everything the reader may skip. `dim`
+  (`#8A8A8A`, 245) is one step below, for rules and separators only. All three
+  neutrals are fixed greys that reach 4.5:1 on the dark ground (CLI design
+  system v0.4.0), never palette index 8, which themes repaint.
 - **`success` · `error` · `warning` · `info`** are verdicts and events, and
   they never travel alone: `StatusMessage` and `Alert` pair each with its
   glyph (`✓` `✗` `⚠` `ℹ`) because the shape is the channel and the hue only

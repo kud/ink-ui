@@ -39,7 +39,7 @@
     "react": ">=19"
   },
   "dependencies": {
-    "@kud/glyphs": "0.6.0",
+    "@kud/glyphs": "0.7.0",
     "cli-spinners": "3.4.0",
     "figures": "6.1.0",
     "string-width": "9.0.0"

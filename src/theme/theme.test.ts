@@ -66,9 +66,9 @@ describe("tokens are derived from @kud/glyphs, never hand-copied", () => {
     }
   })
 
-  it("glyphs' null hex for muted keeps the measured dimColor value", () => {
-    expect(glyphColors.muted.hex).toBeNull()
-    expect(createTheme({ capabilities: caps() }).colors.muted).toBe("#75767E")
+  it("muted is glyphs' fixed grey, no longer the palette's dimColor", () => {
+    expect(glyphColors.muted.hex).toBe("#9E9E9E")
+    expect(createTheme({ capabilities: caps() }).colors.muted).toBe("#9E9E9E")
   })
 
   it("the 256-colour layer uses glyphs' hand-picked index, and downsamples the rest", () => {
