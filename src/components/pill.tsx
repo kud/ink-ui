@@ -50,14 +50,19 @@ type PillProps = {
 // The pairs match shui's pill, which is the same component one layer down — a
 // label that reads in one and not the other is the kind of drift nobody notices
 // until the two sit side by side in a screenshot. Since spec v0.4.0 every
-// solid variant takes black: on these fills white stays under 4.5:1. Where a
-// white ink is still drawn it is 256-colour index
-// 231, as the CLI design system's `color.ink` states: 0 to 15 are the
-// terminal's palette, which themes repaint (Catppuccin Mocha's bright white 15
-// is a grey that leaves EPIC and FAILED barely legible), while 231 is the
-// #FFFFFF corner of the fixed colour cube. Sixteen colours have no 231, so
-// there the table's own `whiteBright` (15) stands.
-const WHITE = "ansi256(231)"
+// solid variant takes black: on these fills white stays under 4.5:1.
+//
+// Wherever 256 colours or more are drawn, both inks are fixed indices of the
+// colour cube, as the CLI design system's `color.ink` states (v0.4.1): black
+// is 16 and white 231. A named `black` is SGR 30, palette slot 0, and 0 to 15
+// are the terminal's palette, which themes repaint: Catppuccin Mocha paints 0
+// `#45475A`, which leaves FAILED at 2.9:1 on its fill, and its bright white 15
+// is a grey. Sixteen colours have no cube, so there the names stand.
+const FIXED_INK: Record<string, string> = {
+  black: "ansi256(16)",
+  white: "ansi256(231)",
+  whiteBright: "ansi256(231)",
+}
 
 const INK: Record<PillVariant, string> = {
   success: "black",
@@ -69,16 +74,14 @@ const INK: Record<PillVariant, string> = {
   group: "black",
 }
 
-// The table's ink at the theme's depth: `whiteBright` becomes the
-// palette-independent white wherever 256 colours or more are drawn.
-const solidInk = (variant: PillVariant, theme: Theme): string => {
-  const ink = INK[variant]
-  return ink === "whiteBright" &&
-    theme.name !== "minimal" &&
-    theme.colorLevel !== "ansi16"
-    ? WHITE
-    : ink
-}
+// An ink name at the theme's depth: the palette-independent cube index
+// wherever 256 colours or more are drawn, the name itself on sixteen. Shared
+// with every component that inks a fill (ToggleSwitch's knob, UpdateBanner's
+// letter); not re-exported from `src/index.ts`.
+export const fixedInk = (ink: string, theme: Theme): string =>
+  theme.name === "minimal" || theme.colorLevel === "ansi16"
+    ? ink
+    : (FIXED_INK[ink] ?? ink)
 
 /**
  * Which ink a `#rrggbb` fill can carry, by perceived luminance.
@@ -151,21 +154,27 @@ export const pillStyle = (
     const ink =
       fill === undefined
         ? undefined
-        : isHex(fill)
-          ? inkFor(fill)
-          : theme.name === "minimal" || theme.colorLevel === "ansi16"
-            ? INK[variant]
-            : theme.background === "light"
-              ? "black"
-              : "white"
+        : fixedInk(
+            isHex(fill)
+              ? inkFor(fill)
+              : theme.name === "minimal" || theme.colorLevel === "ansi16"
+                ? INK[variant]
+                : theme.background === "light"
+                  ? "black"
+                  : "white",
+            theme,
+          )
     return { fill, ink, bold: false }
   }
   const ink =
     hue === undefined
       ? undefined
-      : theme.background === "light" && theme.name === "default"
-        ? "white"
-        : solidInk(variant, theme)
+      : fixedInk(
+          theme.background === "light" && theme.name === "default"
+            ? "white"
+            : INK[variant],
+          theme,
+        )
   return { fill: hue, ink, bold: false }
 }
 

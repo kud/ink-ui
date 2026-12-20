@@ -2,6 +2,7 @@ import React from "react"
 import { Box, Text } from "ink"
 import { useTheme } from "../theme/theme-provider.js"
 import { paint } from "../theme/theme.js"
+import { fixedInk } from "./pill.js"
 
 type ToggleSwitchProps = {
   on: boolean
@@ -39,7 +40,7 @@ export const ToggleSwitch = ({
       {theme.policy.color ? (
         <Text>
           <Text color={track}>{CAP_LEFT}</Text>
-          <Text backgroundColor={track} color="black">
+          <Text backgroundColor={track} color={fixedInk("black", theme)}>
             {on ? ` ${knob}` : `${knob} `}
           </Text>
           <Text color={track}>{CAP_RIGHT}</Text>

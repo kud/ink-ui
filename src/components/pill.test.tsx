@@ -194,8 +194,9 @@ describe("pillStyle", () => {
   })
 
   // Spec v0.4.0: every solid fill takes black ink, which reaches 4.5:1 on
-  // each where white does not, at every depth.
-  it("inks every solid pill black, at 256 and sixteen colours", () => {
+  // each where white does not. v0.4.1: at 256 colours that black is the
+  // cube's fixed 16, never palette slot 0, which themes repaint.
+  it("inks every solid pill black: cube 16 at 256 colours, the name at sixteen", () => {
     const at = (colorLevel: "ansi256" | "ansi16") =>
       createTheme({
         capabilities: { ...detectEnvironment(), colorLevel },
@@ -206,7 +207,7 @@ describe("pillStyle", () => {
         expect(
           pillStyle(variant, "solid", false, at(level)).ink,
           `${variant} ${level}`,
-        ).toBe("black")
+        ).toBe(level === "ansi256" ? "ansi256(16)" : "black")
   })
 })
 
