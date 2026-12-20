@@ -4,6 +4,8 @@ import { describe, it, expect, afterEach } from "vitest"
 import { glyph } from "@kud/glyphs"
 import { Pill, pillWidth, inkFor, pillStyle } from "./pill.js"
 import { softColors } from "../tokens.js"
+import { createTheme } from "../theme/theme.js"
+import { detectEnvironment } from "../theme/terminal.js"
 
 const frameOf = (node: React.ReactElement) => render(node).lastFrame() ?? ""
 
@@ -56,7 +58,9 @@ describe("Pill", () => {
         epic
       </Pill>,
     )
-    expect(frame).toContain(glyph("plCapLeftThin") + "epic" + glyph("plCapRightThin"))
+    expect(frame).toContain(
+      glyph("plCapLeftThin") + "epic" + glyph("plCapRightThin"),
+    )
     expect(frame).not.toContain(glyph("plCapLeft"))
   })
 
@@ -80,12 +84,19 @@ describe("Pill", () => {
       </Pill>,
     )
     expect(frame).toContain(glyph("plCapLeft") + "epic" + glyph("plCapRight"))
-    for (const fill of Object.values(softColors)) expect(inkFor(fill)).toBe("white")
+    for (const fill of Object.values(softColors))
+      expect(inkFor(fill)).toBe("white")
   })
 
   it("renders soft in monochrome as brackets, like solid", () => {
     process.env["NO_COLOR"] = "1"
-    expect(frameOf(<Pill tone="soft" variant="info">task</Pill>)).toContain("[task]")
+    expect(
+      frameOf(
+        <Pill tone="soft" variant="info">
+          task
+        </Pill>,
+      ),
+    ).toContain("[task]")
   })
 
   // Chrome on the frame rather than row data: a tint of the hue over the
@@ -180,6 +191,25 @@ describe("pillStyle", () => {
       pillStyle("accent", "solid", false),
     )
     expect(pillStyle("accent", "solid", true).bold).toBe(false)
+  })
+
+  // 231 is outside the palette themes repaint; sixteen colours have no 231,
+  // so there the white falls back to bright white.
+  it("inks white solid pills with 231, bright white on sixteen colours", () => {
+    const at = (colorLevel: "ansi256" | "ansi16") =>
+      createTheme({
+        capabilities: { ...detectEnvironment(), colorLevel },
+        background: "dark",
+      })
+    expect(pillStyle("error", "solid", false, at("ansi256")).ink).toBe(
+      "ansi256(231)",
+    )
+    expect(pillStyle("error", "solid", false, at("ansi16")).ink).toBe(
+      "whiteBright",
+    )
+    expect(pillStyle("success", "solid", false, at("ansi256")).ink).toBe(
+      "black",
+    )
   })
 })
 

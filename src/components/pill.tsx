@@ -49,9 +49,14 @@ type PillProps = {
 // "green" is the user's theme and there is nothing to measure at render time.
 // The pairs match shui's pill, which is the same component one layer down — a
 // label that reads in one and not the other is the kind of drift nobody notices
-// until the two sit side by side in a screenshot. White is ANSI 15, bright
-// white, as the CLI design system's `color.ink` states: ANSI 7 is a light grey
-// in most themes and reads as a dimmed label on the fill.
+// until the two sit side by side in a screenshot. White is 256-colour index
+// 231, as the CLI design system's `color.ink` states: 0 to 15 are the
+// terminal's palette, which themes repaint (Catppuccin Mocha's bright white 15
+// is a grey that leaves EPIC and FAILED barely legible), while 231 is the
+// #FFFFFF corner of the fixed colour cube. Sixteen colours have no 231, so
+// there the table's own `whiteBright` (15) stands.
+const WHITE = "ansi256(231)"
+
 const INK: Record<PillVariant, string> = {
   success: "black",
   error: "whiteBright",
@@ -60,6 +65,17 @@ const INK: Record<PillVariant, string> = {
   accent: "black",
   muted: "whiteBright",
   group: "whiteBright",
+}
+
+// The table's ink at the theme's depth: `whiteBright` becomes the
+// palette-independent white wherever 256 colours or more are drawn.
+const solidInk = (variant: PillVariant, theme: Theme): string => {
+  const ink = INK[variant]
+  return ink === "whiteBright" &&
+    theme.name !== "minimal" &&
+    theme.colorLevel !== "ansi16"
+    ? WHITE
+    : ink
 }
 
 /**
@@ -147,7 +163,7 @@ export const pillStyle = (
       ? undefined
       : theme.background === "light" && theme.name === "default"
         ? "white"
-        : INK[variant]
+        : solidInk(variant, theme)
   return { fill: hue, ink, bold: false }
 }
 
