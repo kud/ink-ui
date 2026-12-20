@@ -6,4 +6,4 @@ glyphs: nerd
 ground: dark
 ---
 
-Neutral news: a new item. Filled with `info` (117), ink black.
+Neutral news: a new item. Filled with `info` (117), ink black (16).

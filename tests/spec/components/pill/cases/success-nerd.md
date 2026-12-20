@@ -6,4 +6,4 @@ glyphs: nerd
 ground: dark
 ---
 
-An event that went well: a merge. Filled with `success` (79), ink black.
+An event that went well: a merge. Filled with `success` (79), ink black (16).

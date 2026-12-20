@@ -2,6 +2,7 @@ import React from "react"
 import { Box, Text, useInput } from "ink"
 import { useTheme } from "../theme/theme-provider.js"
 import { useFocusable } from "./focus.js"
+import { fixedInk } from "./pill.js"
 
 type UpdateBannerProps = {
   name: string
@@ -80,7 +81,7 @@ export const UpdateBanner = ({
             letter never lands as black ink on a ground it cannot be read on. */}
         <Text
           backgroundColor={colors.accent}
-          color={color ? "black" : undefined}
+          color={color ? fixedInk("black", theme) : undefined}
           bold
         >
           {color ? " Y " : "[Y]"}

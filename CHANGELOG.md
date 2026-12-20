@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 
 ---
+## 0.50.1 — 2026-12-20
+
+### Fixed
+
+- **Black ink on a fill is true black whatever the terminal theme.** Wherever 256 colours or more are drawn, `Pill`, `ToggleSwitch`'s knob and `UpdateBanner`'s letter ink with the colour cube's fixed index 16 instead of the named `black`, which is palette slot 0 and repainted by themes (Catppuccin Mocha's is `#45475A`, 2.9:1 on the error pill). White ink takes 231 the same way. Sixteen colours keep the names. Checked against `kud/cli-design-system` v0.4.1.
+
+---
 ## 0.50.0 — 2026-12-20
 
 ### Changed

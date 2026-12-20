@@ -6,4 +6,4 @@ glyphs: nerd
 ground: dark
 ---
 
-Needs attention but isn't broken: a stale branch. Filled with `warning` (214), ink black.
+Needs attention but isn't broken: a stale branch. Filled with `warning` (214), ink black (16).

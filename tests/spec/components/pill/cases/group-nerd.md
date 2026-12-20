@@ -6,4 +6,4 @@ glyphs: nerd
 ground: dark
 ---
 
-A class the item belongs to: an epic. Filled with `group` (176), ink black.
+A class the item belongs to: an epic. Filled with `group` (176), ink black (16).
