@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 
 ---
+## 0.49.1 — 2026-12-20
+
+### Fixed
+
+- **White `Pill` labels stay white under any terminal theme.** The error, muted and group pills now use 256-colour index 231 instead of ANSI 15, which themes such as Catppuccin Mocha repaint as grey; sixteen-colour terminals keep bright white. Checked against `kud/cli-design-system` v0.2.0. ([fa8a5a3](https://github.com/kud/ink-ui/commit/fa8a5a3))
+
+---
+
 ## 0.49.0 — 2026-12-19
 
 ### Changed
