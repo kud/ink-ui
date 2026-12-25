@@ -7,7 +7,12 @@ import type { Theme, ThemeColor } from "../theme/theme.js"
 
 export type EndState = "done" | "stopped" | "skipped"
 export type LineState =
-  EndState | "asking" | "answered" | "unanswered" | "running"
+  | EndState
+  | "asking"
+  | "answered"
+  | "unanswered"
+  | "running"
+  | "pending"
 
 export type LineContext = {
   theme: Theme
@@ -23,6 +28,7 @@ const WORDS: Record<LineState, string> = {
   answered: "answered",
   unanswered: "no answer",
   running: "running",
+  pending: "",
 }
 
 /** The rail, or the glyph standing on it, and its gap. */
@@ -93,6 +99,8 @@ const look = (
       return { icon: glyphs.skipped, color: theme.colors.muted }
     case "running":
       return { icon: glyphs.spinner[0]!, color: theme.colors.accent }
+    case "pending":
+      return { icon: ascii(theme) ? "." : "○", color: theme.colors.muted }
   }
 }
 
@@ -209,12 +217,41 @@ export const stateLines = (
   return body.map((line, index) => {
     const value = last
       ? ink(theme, line, { bold: true })
-      : state === "skipped"
+      : state === "skipped" || state === "pending"
         ? ink(theme, line, { color: theme.colors.muted })
         : line
     const start = index === 0 ? `${paint(glyph)}  ${paint(word)}${gap}` : hang
     return `${start}${value}`.trimEnd()
   })
+}
+
+export const TAIL_LIMIT = 5
+export const TAIL_MIN_ROWS = 12
+
+/** Pending steps under the live line: one empty rail line, then at most five rows. */
+export const tailLines = (
+  context: LineContext,
+  pending: readonly string[],
+): string[] => {
+  if (!pending.length) return []
+  const shown =
+    pending.length > TAIL_LIMIT
+      ? [
+          ...pending.slice(0, TAIL_LIMIT - 1),
+          `and ${pending.length - (TAIL_LIMIT - 1)} more`,
+        ]
+      : pending
+  return [
+    blankLine(context),
+    ...shown.map(
+      (label) =>
+        stateLines(
+          { theme: context.theme, width: undefined },
+          "pending",
+          label.replace(/\n/g, " "),
+        )[0]!,
+    ),
+  ]
 }
 
 const BULLET = /^\s*[-*] /

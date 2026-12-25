@@ -6,6 +6,7 @@ import {
   noteLines,
   stateLines,
   stripEscapes,
+  tailLines,
   titleLines,
   wrap,
 } from "./lines.js"
@@ -155,4 +156,56 @@ it("wraps a long title along the rail", () => {
       "Release every package in the workspace",
     ),
   ).toEqual(["┌  Release every package", "│  in the workspace"])
+})
+
+describe("pending and tailLines", () => {
+  it("draws pending with no word, dimmed text in column 15, and dot in ASCII", () => {
+    const [unicode] = stateLines(
+      { theme: coloured, width: 80 },
+      "pending",
+      "Build",
+    )
+    expect(unicode).toContain("\u001B[")
+    expect(stripEscapes(unicode!)).toBe("○             Build")
+
+    const asciiTheme = createTheme({ icons: "ascii" })
+    const [ascii] = stateLines(
+      { theme: asciiTheme, width: 80 },
+      "pending",
+      "Build",
+    )
+    expect(stripEscapes(ascii!)).toBe(".             Build")
+
+    const nerdTheme = createTheme({ icons: "nerd" })
+    const [nerd] = stateLines(
+      { theme: nerdTheme, width: 80 },
+      "pending",
+      "Build",
+    )
+    expect(stripEscapes(nerd!)).toBe("○             Build")
+  })
+
+  it("caps tailLines at five rows with an 'and N more' summary", () => {
+    expect(tailLines({ theme: plain, width: 80 }, [])).toEqual([])
+    expect(
+      tailLines({ theme: plain, width: 80 }, ["A", "B", "C", "D", "E"]),
+    ).toEqual([
+      "│",
+      "○             A",
+      "○             B",
+      "○             C",
+      "○             D",
+      "○             E",
+    ])
+    expect(
+      tailLines({ theme: plain, width: 80 }, ["A", "B", "C", "D", "E", "F"]),
+    ).toEqual([
+      "│",
+      "○             A",
+      "○             B",
+      "○             C",
+      "○             D",
+      "○             and 2 more",
+    ])
+  })
 })

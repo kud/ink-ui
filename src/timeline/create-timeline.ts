@@ -22,8 +22,9 @@ export type TimelineOptions = {
   /** Beside `┌`: what this run is. */
   title: string
   /**
-   * The steps to come, by label. After a failure, a no or Ctrl-C, the ones
-   * that never started are listed as `not run`.
+   * The steps to come, as `label` or `id:Label`. Shown dimmed under the live
+   * line, and after a failure, a no or Ctrl-C, the ones that never started are
+   * listed as `not run`.
    */
   steps?: readonly string[]
   /** Defaults to what the environment says about the terminal. */
@@ -33,6 +34,8 @@ export type TimelineOptions = {
 }
 
 export type TimelineStepOptions<T> = {
+  /** Matches a pending `id:Label` entry on the plan, whatever this step's label says. */
+  id?: string
   /** A short fact beside the label once the step is done: a count, a duration. */
   detail?: string | ((result: T) => string | undefined)
   /** `false` leaves no line when the step succeeds. A failure always shows. */
@@ -49,6 +52,11 @@ export type TimelineConfirmOptions = {
   default?: boolean
 }
 
+export type TimelineSecretOptions = {
+  /** Omit this pending step from the tail while asking, without consuming it. */
+  id?: string
+}
+
 export type Timeline = {
   /** Whether a question can be asked: a terminal on both ends, outside CI. */
   readonly interactive: boolean
@@ -60,6 +68,8 @@ export type Timeline = {
     run: (context: { signal: AbortSignal }) => T | Promise<T>,
     options?: TimelineStepOptions<T>,
   ) => Promise<T>
+  /** Replace the steps still to come. An empty list clears the plan. */
+  plan: (steps: readonly string[]) => void
   /** Text on the rail, with no state. */
   note: (text: string) => void
   /** Another program's output, untouched and off the rail. */
@@ -69,6 +79,11 @@ export type Timeline = {
     question: string,
     options?: TimelineConfirmOptions,
   ) => Promise<boolean>
+  /** Read one hidden line on the rail. `undefined` on Ctrl-C, closed input, no terminal, or error. */
+  secret: (
+    label: string,
+    options?: TimelineSecretOptions,
+  ) => Promise<string | undefined>
   /** Close the rail. After Ctrl-C it also sets the exit code to 130. */
   end: (state: TimelineEndState, text: string) => Promise<void>
 }
@@ -78,6 +93,21 @@ export class TimelineInterruptedError extends Error {
   constructor() {
     super("interrupted")
   }
+}
+
+type PendingStep = { id: string; label: string }
+
+const STEP_ENTRY = /^([A-Za-z0-9_.-]+):([\s\S]+)$/
+
+const parsePending = (steps: readonly string[]): PendingStep[] => {
+  const parsed: PendingStep[] = []
+  for (const entry of steps) {
+    if (!entry) continue
+    const match = STEP_ENTRY.exec(entry)
+    if (match) parsed.push({ id: match[1]!, label: match[2]! })
+    else parsed.push({ id: entry, label: entry })
+  }
+  return parsed
 }
 
 /** A step shorter than this never shows a live line, nor loads Ink. */
@@ -105,7 +135,7 @@ export const createTimeline = ({
     process.env["TERM"] !== "dumb"
   const interactive = canDraw && stdin.isTTY === true
 
-  const waiting = new Set(steps)
+  const pending = parsePending(steps)
   const abort = new AbortController()
   const { signal } = abort
   let ended = false
@@ -135,10 +165,23 @@ export const createTimeline = ({
 
   const live = { theme, stdin, stdout, onInterrupt: interrupt }
 
+  const consume = (id: string | undefined, label: string) => {
+    const index = id
+      ? pending.findIndex((entry) => entry.id === id)
+      : pending.findIndex((entry) => entry.label === label)
+    if (index >= 0) pending.splice(index, 1)
+  }
+
+  const pendingLabels = (omitId?: string): string[] =>
+    pending
+      .filter((entry) => !omitId || entry.id !== omitId)
+      .map((entry) => entry.label)
+
   const skipWaiting = () => {
-    if (waiting.size) space()
-    for (const label of waiting) write(stateLines(context(), "skipped", label))
-    waiting.clear()
+    if (pending.length) space()
+    for (const { label } of pending)
+      write(stateLines(context(), "skipped", label))
+    pending.length = 0
   }
 
   const whenInterrupted = () => {
@@ -153,14 +196,14 @@ export const createTimeline = ({
   }
 
   /** Draw the live line if the step lasts, and hand back how to remove it. */
-  const drawWhile = (label: string) => {
+  const drawWhile = (label: string, tail: readonly string[]) => {
     let over = false
     let drawn: Live | undefined
     let loading: Promise<void> | undefined
     const timer = setTimeout(() => {
       loading = loadLive()
         .then(({ showRunning }) => {
-          if (!over) drawn = showRunning({ ...live, label })
+          if (!over) drawn = showRunning({ ...live, label, pending: tail })
         })
         // No Ink, no live line. The finished lines do not need it.
         .catch(() => {})
@@ -186,14 +229,16 @@ export const createTimeline = ({
     step: async (
       label,
       run,
-      { detail, trace = true, terminal: handOver = false } = {},
+      { id, detail, trace = true, terminal: handOver = false } = {},
     ) => {
       assertOpen()
-      waiting.delete(label)
+      consume(id, label)
       // Before the step, so its live line is already where the finished one goes.
       space()
       const stopDrawing =
-        canDraw && !handOver ? drawWhile(label) : async () => {}
+        canDraw && !handOver
+          ? drawWhile(label, pendingLabels())
+          : async () => {}
       const restore = handOver ? keepTerminal(stdin) : () => {}
       const settle = async () => {
         await stopDrawing()
@@ -245,6 +290,11 @@ export const createTimeline = ({
       }
     },
 
+    plan: (next) => {
+      assertOpen()
+      pending.splice(0, pending.length, ...parsePending(next))
+    },
+
     note: (text) => {
       assertOpen()
       if (!text.trim()) return
@@ -285,6 +335,7 @@ export const createTimeline = ({
             ...live,
             question,
             enterMeansYes,
+            pending: pendingLabels(),
             onAnswer: resolve,
             onFailure: reject,
           })
@@ -305,6 +356,55 @@ export const createTimeline = ({
       const shown = ink(theme, said, { bold: state === "answered" })
       write(stateLines(context(), state, `${question} ${shown}`))
       return accepted || decline()
+    },
+
+    secret: async (label, { id } = {}) => {
+      assertOpen()
+      if (!interactive || signal.aborted) return undefined
+      space()
+      let drawn: Live | undefined
+      let aborted = () => {}
+      let closed = () => {}
+      type Outcome =
+        | { kind: "value"; value: string }
+        | { kind: "closed" }
+        | { kind: "interrupted" }
+        | { kind: "error" }
+      let outcome: Outcome
+      try {
+        const { askSecret } = await loadLive()
+        outcome = await new Promise<Outcome>((resolve, reject) => {
+          aborted = () => resolve({ kind: "interrupted" })
+          closed = () => resolve({ kind: "closed" })
+          if (signal.aborted) return aborted()
+          stdin.once("end", closed)
+          stdin.once("close", closed)
+          signal.addEventListener("abort", aborted, { once: true })
+          drawn = askSecret({
+            ...live,
+            label,
+            pending: pendingLabels(id),
+            onSubmit: (value) => resolve({ kind: "value", value }),
+            onClosed: closed,
+            onFailure: reject,
+          })
+        })
+      } catch {
+        outcome = { kind: "error" }
+      } finally {
+        stdin.off("end", closed)
+        stdin.off("close", closed)
+        signal.removeEventListener("abort", aborted)
+        await drawn?.close().catch(() => {})
+      }
+      if (signal.aborted || outcome.kind === "interrupted") {
+        write(stateLines(context(), "unanswered", `${label} interrupted`))
+        return undefined
+      }
+      if (outcome.kind === "value") return outcome.value
+      const reason = outcome.kind === "closed" ? "no input" : "could not ask"
+      write(stateLines(context(), "unanswered", `${label} ${reason}`))
+      return undefined
     },
 
     end: async (state, text) => {
