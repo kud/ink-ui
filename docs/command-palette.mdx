@@ -1,0 +1,97 @@
+---
+title: 🚀 CommandPalette
+description: A launcher — type, pick a row, press Enter — with an optional fuzzy filter.
+---
+
+`<CommandPalette>` draws a query line over a list of rows. It holds no query and filters nothing: you pass both the query and the rows.
+
+```tsx
+import { CommandPalette, fuzzyFilter } from "@kud/ink-ui"
+import type { PaletteItem, PaletteMessage } from "@kud/ink-ui"
+```
+
+## ⌨️ Who owns the keyboard
+
+While it is open, the palette does: typing edits the query, `↑` and `↓` move, Enter selects and `esc` calls `onClose`. Stand down `useAppKeys` and your own hotkeys with `isActive: false`.
+
+It has no key to open it. That one is yours, and `ctrl+k` is the usual choice, since a terminal does not pass `⌘K` to the program.
+
+## 🔧 Props
+
+| Prop            | Type                       | Default            | Description                                                      |
+| --------------- | -------------------------- | ------------------ | ---------------------------------------------------------------- |
+| `items`         | `PaletteItem[]`            | —                  | Rows to draw, in order                                           |
+| `query`         | `string`                   | —                  | The current query                                                |
+| `onQueryChange` | `(query: string) => void`  | —                  | Called as the user types                                         |
+| `onSelect`      | `(id: string) => void`     | —                  | Called on Enter with the row's `id`                              |
+| `onClose`       | `() => void`               | —                  | Called on `esc`                                                  |
+| `message`       | `string \| PaletteMessage` | —                  | One line shown when there are no rows                            |
+| `emptyHint`     | `string`                   | —                  | Shown when there are no rows, no query and no `message`          |
+| `placeholder`   | `string`                   | `"type to search"` | Shown while the query is empty                                   |
+| `width`         | `number`                   | `60`               | Total width in columns                                           |
+| `maxRows`       | `number`                   | `10`               | Lines of rows and group headers before the list scrolls          |
+| `hints`         | `Hint[]`                   | move, select, close | Keys drawn at the foot                                          |
+| `isActive`      | `boolean`                  | `true`             | `false` stops it listening for keys                              |
+| `frame`         | `"overlay" \| "none"`      | `"overlay"`        | `"none"` drops the border and fill, for a full-page launcher     |
+
+It also takes `focusId` and `autoFocus` (see [Keyboard](/projects/ink-ui/docs/keyboard)).
+
+### PaletteItem
+
+| Field         | Type        | Description                                                    |
+| ------------- | ----------- | -------------------------------------------------------------- |
+| `id`          | `string`    | Passed to `onSelect`                                           |
+| `title`       | `string`    | Drawn, and matched by `fuzzyFilter`                            |
+| `label`       | `ReactNode` | Drawn instead of `title`                                       |
+| `group`       | `string`    | Header the row sits under while the query is empty             |
+| `hint`        | `string`    | Dim text after the title                                       |
+| `keywords`    | `string[]`  | Extra words for `fuzzyFilter`                                  |
+| `marker`      | `string`    | One character before the title                                 |
+| `markerColor` | `string`    | Colour of the marker                                           |
+
+### PaletteMessage
+
+A string `message` is dim. For a failure, pass `{ text, tone: "error" }`: it is drawn in red behind `✗`. Add `onSubmit` to let Enter retry.
+
+## 🔎 fuzzyFilter
+
+`fuzzyFilter(items, query)` returns the items that match, for a fixed list of commands. It looks in `title`, `group`, `hint` and `keywords`. Exact runs of letters come first, then letters in the right order: `cfg` finds `config`. An empty query returns every item.
+
+## 💡 Example
+
+```tsx
+const commands: PaletteItem[] = [
+  { id: "deploy", title: "Deploy", group: "Release", hint: "to staging" },
+  { id: "logs", title: "Open logs", group: "Debug", keywords: ["tail"] },
+]
+
+const App = ({ run }: { run: (id: string) => void }) => {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const close = () => {
+    setOpen(false)
+    setQuery("")
+  }
+  useAppKeys({ isActive: !open })
+  useInput(
+    (input, key) => {
+      if (key.ctrl && input === "k") setOpen(true)
+    },
+    { isActive: !open },
+  )
+  if (!open) return <FooterHints hints={[["ctrl+k", "commands"], ["q", "quit"]]} />
+  return (
+    <CommandPalette
+      items={fuzzyFilter(commands, query)}
+      query={query}
+      onQueryChange={setQuery}
+      onSelect={(id) => {
+        close()
+        run(id)
+      }}
+      onClose={close}
+      message="No matching command"
+    />
+  )
+}
+```

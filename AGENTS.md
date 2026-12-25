@@ -1,4 +1,3 @@
-| A list or detail body before its first load lands | `SkeletonRows` in the body, `SkeletonBar` for a lone value, `count: null` on tabs — then real content, kept through every refresh |
 # Building a CLI with @kud/ink-ui
 
 The design-system manual, for an AI agent or a person writing a terminal UI
@@ -279,6 +278,7 @@ between apps. `⌫` is shown, `esc` implied.
 | You need | Compose |
 | --- | --- |
 | A scrolling list of selectable rows | `useListCursor` + `SelectableRow`, one row per item |
+| A list or detail body before its first load lands | `SkeletonRows` in the body, `SkeletonBar` for a lone value, `count: null` on tabs — then real content, kept through every refresh |
 | A long scrollable text/log region | `ScrollView` with `StyledLine[]` — it owns its own scroll keys |
 | A tab bar | `useTabs` + `Tabs` — the hook holds `active`, the component renders it; a tab takes an optional `icon` before its label, and the strip folds inactive icon tabs to `icon count` when it does not fit its `width` |
 | Tabular data with aligned columns | `Table` with a `Column[]` spec — do not lay out columns by hand |
