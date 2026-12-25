@@ -21,7 +21,7 @@ type PageProps = {
   count?: number
   /** What `count` counts. Defaults to `item`. */
   noun?: string
-  /** Whose things these are — `@kud` — drawn plain, never dim: scope is the fact the row exists to state. */
+  /** Whose things these are, without the `@` — `kud` is drawn `@kud` — plain, never dim: scope is the fact the row exists to state. */
   user?: string
   /** A further scope in the host's words, dim: `work`, or a breadcrumb like `ACME-102 · 3 of 12`. */
   scope?: string

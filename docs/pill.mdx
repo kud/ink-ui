@@ -1,0 +1,68 @@
+---
+title: 💊 Pill and UpdateBanner
+description: A rounded label for a category or an event, and a prompt offering an upgrade.
+---
+
+`Pill` only draws. `UpdateBanner` owns its keys.
+
+```tsx
+import { Pill, pillWidth, UpdateBanner } from "@kud/ink-ui"
+import type { PillVariant, PillTone } from "@kud/ink-ui"
+```
+
+## 💊 Pill
+
+A word that reads as one object. For the plain `[label]` form, use [Badge](/projects/ink-ui/docs/badge).
+
+| Prop       | Type          | Default   | Description                                                    |
+| ---------- | ------------- | --------- | -------------------------------------------------------------- |
+| `children` | `string`      | —         | The label                                                      |
+| `variant`  | `PillVariant` | `"muted"` | `success`, `error`, `warning`, `info`, `accent`, `muted` or `group` |
+| `tone`     | `PillTone`    | `"solid"` | How loud it is (see below)                                     |
+| `strong`   | `boolean`     | `false`   | `tonal` only: a stronger tint and a bold label                 |
+| `color`    | `string`      | —         | Your own fill, in place of the variant's                       |
+
+| Tone      | Use it for                                                  |
+| --------- | ----------------------------------------------------------- |
+| `solid`   | Something that happened: `merged`, `new`                    |
+| `soft`    | What a thing is: `bug`, `epic`                              |
+| `outline` | The same, where a fill is too much                          |
+| `tonal`   | The frame of the screen, such as a count on a tab           |
+
+Keep `color` for a state another system named and coloured, such as GitHub's purple for merged. Without colour, a filled pill becomes `[label]`.
+
+```tsx
+<Pill variant="success">merged</Pill>
+<Pill variant="error" tone="soft">bug</Pill>
+```
+
+The rounded ends need a Nerd Font or a Powerline font. `pillWidth(text)` gives the columns a pill takes, for laying out a row of fixed width.
+
+## ⬆️ UpdateBanner
+
+A bordered prompt offering a new version. It only draws the offer: you find the versions and run the upgrade.
+
+`y` or Enter calls `onConfirm`; `n` or `esc` calls `onDecline`. While it shows, stand down `useAppKeys` and your own hotkeys.
+
+| Prop        | Type         | Default | Description                                        |
+| ----------- | ------------ | ------- | -------------------------------------------------- |
+| `name`      | `string`     | —       | The package to upgrade                             |
+| `current`   | `string`     | —       | Installed version                                  |
+| `latest`    | `string`     | —       | Version on offer                                   |
+| `command`   | `string`     | —       | Shown so the user can run it later                 |
+| `onConfirm` | `() => void` | —       | Called on `y` or Enter                             |
+| `onDecline` | `() => void` | —       | Called on `n` or `esc`                             |
+| `focused`   | `boolean`    | `true`  | `false` stops it listening for keys                |
+
+It also takes `focusId` and `autoFocus` (see [Keyboard](/projects/ink-ui/docs/keyboard)).
+
+```tsx
+<UpdateBanner
+  name="acme-cli"
+  current="1.4.0"
+  latest="1.5.0"
+  command="npm install -g acme-cli"
+  onConfirm={upgrade}
+  onDecline={dismiss}
+/>
+```

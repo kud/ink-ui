@@ -1,0 +1,83 @@
+---
+title: 📜 Text, lists and links
+description: ScrollView for long text, UnorderedList and OrderedList, and clickable links.
+---
+
+`ScrollView` owns its scroll keys. The lists and `Link` only draw.
+
+```tsx
+import { ScrollView, UnorderedList, OrderedList, Link } from "@kud/ink-ui"
+import type { StyledLine, ScrollPosition, ScrollViewHandle } from "@kud/ink-ui"
+```
+
+## 📜 ScrollView
+
+A window over a long list of lines, such as a log. It fills the height its parent gives it, so put it in a box with a set height. Long lines are cut, not wrapped.
+
+| Key                          | Moves                  |
+| ---------------------------- | ---------------------- |
+| `↑` `↓`, `k` `j`             | One line               |
+| `b`, Page Up                 | One page up            |
+| `space`, `f`, Page Down      | One page down          |
+| `g`, `G`                     | To the top, the bottom |
+
+| Prop               | Type                                 | Default | Description                                                        |
+| ------------------ | ------------------------------------ | ------- | ------------------------------------------------------------------ |
+| `lines`            | `StyledLine[]`                       | —       | The content, one entry per line                                    |
+| `showIndicator`    | `boolean`                            | `true`  | Shows `1–20 / 340` when there is more than fits                    |
+| `initialStart`     | `number`                             | `0`     | First line shown                                                   |
+| `follow`           | `boolean`                            | `false` | Stays at the bottom as lines arrive; scrolling up pauses it        |
+| `onPositionChange` | `(position: ScrollPosition) => void` | —       | Reports `start`, `end`, `total`, `hiddenAbove`, `hiddenBelow` and `following` |
+| `isActive`         | `boolean`                            | `true`  | `false` stops it listening for keys                                |
+| `ref`              | `Ref<ScrollViewHandle>`              | —       | Gives `scrollToTop()` and `scrollToBottom()`                       |
+
+It also takes `focusId` and `autoFocus` (see [Keyboard](/projects/ink-ui/docs/keyboard)).
+
+A `StyledLine` has `text`, and optionally `color`, `bold` and `dim`. To mix styles on one line, add `spans`, a list of `{ text, color, bold, dim, italic }`; they are drawn instead of `text`.
+
+```tsx
+<Box height={20}>
+  <ScrollView
+    follow
+    lines={[
+      { text: "Build started", bold: true },
+      { text: "compiling 42 files" },
+      { text: "", spans: [{ text: "done", color: colors.success }, { text: " in 3s", dim: true }] },
+    ]}
+  />
+</Box>
+```
+
+## 🔢 UnorderedList and OrderedList
+
+Both take `Item` children and can be nested. The bullet changes with depth: `●`, `○`, `▪`, `▫`. A nested `OrderedList` starts again from 1.
+
+```tsx
+<OrderedList>
+  <OrderedList.Item>
+    <Text>Install</Text>
+  </OrderedList.Item>
+  <OrderedList.Item>
+    <Text>Configure</Text>
+    <UnorderedList>
+      <UnorderedList.Item>
+        <Text>Add a token</Text>
+      </UnorderedList.Item>
+    </UnorderedList>
+  </OrderedList.Item>
+</OrderedList>
+```
+
+## 🔗 Link
+
+A clickable link where the terminal supports it. Elsewhere it prints `text (url)`, so the address is never lost.
+
+| Prop        | Type      | Default      | Description                                              |
+| ----------- | --------- | ------------ | -------------------------------------------------------- |
+| `url`       | `string`  | —            | Where it goes                                            |
+| `children`  | `string`  | the URL      | Visible text                                             |
+| `hyperlink` | `boolean` | detected     | `true` always makes it clickable, `false` never does     |
+
+```tsx
+<Link url="https://acme.example/orders/1042">Order 1042</Link>
+```
