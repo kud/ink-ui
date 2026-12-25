@@ -12,9 +12,13 @@ import type { Hint } from "@kud/ink-ui";
 
 ## 🔧 Props
 
-| Prop    | Type     | Description                     |
-| ------- | -------- | ------------------------------- |
-| `hints` | `Hint[]` | Tuples of key label and meaning |
+| Prop    | Type                 | Default | Description                                                  |
+| ------- | -------------------- | ------- | ------------------------------------------------------------ |
+| `hints` | `Hint[]`             | —       | Tuples of key label and meaning                              |
+| `page`  | `"root" \| "nested"` | —       | Adds the shared ending; without it, hints are drawn as given |
+| `help`  | `boolean`            | `true`  | `false` drops `? help` from that ending                      |
+
+With `page` set, the footer always ends with `? help` and `q quit`, after `⌫ back` on a nested page. Pass only your own hints. `tailHints(page, help)` returns those last cells as a `Hint[]`.
 
 ## 💡 Examples
 
@@ -23,7 +27,7 @@ import type { Hint } from "@kud/ink-ui";
   hints={[
     ["↑↓", "navigate"],
     ["↵", "select"],
-    ["q", "quit"],
   ]}
+  page="root"
 />
 ```

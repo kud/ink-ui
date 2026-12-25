@@ -46,7 +46,7 @@ The table is generic over the row type `T`, so column `key`s are checked against
 | `maxWidth` | `number`                        | —            | Ceiling on a measured or flex column          |
 | `flex`     | `number`                        | —            | Share of the spare width this column takes    |
 | `format`   | `(value, row) => string`        | `String`     | The text a cell shows, measures and truncates |
-| `color`    | `(value, row) => string`        | —            | A colour token for the cell — never alone     |
+| `color`    | `(value, row) => string \| undefined` | —            | A colour token for the cell — never alone     |
 | `compare`  | `(a, b) => number`              | by value     | Ascending order for this column               |
 | `sortable` | `boolean`                       | `true`       | `false` keeps the column out of the sort cycle |
 
@@ -144,4 +144,6 @@ Selection and sort are each **controlled** (`selected` + `onSelectedChange`, `so
 
 ## 🚦 Status columns
 
-`statusColumn` turns a column into a state: a glyph, a word and a colour token together (`✓ success`, `⚠ warning`, `✗ error`, `ℹ info`, `◌ pending`), so the state reads without colour. It sorts by severity — failures first — and a row with no state stays empty.
+`statusColumn` turns a column into a state: a glyph, a word and a colour token together (`✓ success`, `⚠ warning`, `✗ error`, `ℹ info`, `◌ pending`), so the state reads without colour. It sorts by severity — failures first — and a row with no state stays empty. The word is the cell's own value; pass `label: (row) => string` to change it.
+
+`sortRows(data, columns, sort)` applies the same sort outside a table.

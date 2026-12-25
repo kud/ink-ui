@@ -1,0 +1,98 @@
+---
+title: 🎹 Keyboard and focus
+description: Hooks for cursors, app keys and filters, and a focus scope for screens with several inputs.
+---
+
+Ink sends every key to every active `useInput`. These hooks own the common keys, so each has one listener and works the same on every screen.
+
+```tsx
+import {
+  useAppKeys, useListCursor, useFilterMode, FilterBar,
+  FocusScope, FocusRing, useFocusable, useFocusManager,
+} from "@kud/ink-ui"
+```
+
+## 🧭 useListCursor
+
+`useListCursor(length, options?)` moves a cursor with `↑` `↓` and `k` `j`. It returns `cursor`, `setCursor` and `moveCursor(delta)`. Draw it with [SelectableRow](/projects/ink-ui/docs/selectable-row).
+
+| Option     | Default | Description                                        |
+| ---------- | ------- | -------------------------------------------------- |
+| `initial`  | `0`     | Starting row                                       |
+| `wrap`     | `false` | Goes round at the ends instead of stopping         |
+| `vimKeys`  | `true`  | `false` leaves `j` and `k` free                    |
+| `isActive` | `true`  | `false` while something else owns the keyboard     |
+
+For tabs, see [useTabs](/projects/ink-ui/docs/tabs); for tables, [useTable](/projects/ink-ui/docs/table).
+
+## 🚪 useAppKeys
+
+Binds `q`, `esc` and `backspace` for the whole app. Mount it once, at the root.
+
+| Option     | Default       | Description                                                                       |
+| ---------- | ------------- | --------------------------------------------------------------------------------- |
+| `onBack`   | —             | Called on `esc` and `backspace`; return `false` when there was nothing to close   |
+| `onQuit`   | Ink's `exit()` | Called on `q`                                                                    |
+| `atRoot`   | `"ignore"`    | `"quit"` makes `esc` quit when there is nothing to close                          |
+| `isActive` | `true`        | `false` while a text field has focus                                              |
+
+## 🔎 useFilterMode and FilterBar
+
+`/` opens the filter, Enter or `esc` keeps it, and `ctrl+u` empties it. The hook returns `term` (`null` when there is no filter), `typing`, `caret`, `active`, `clear()` and `hints`. It takes `isActive` and `onChange(term)`. Matching is yours.
+
+```tsx
+const Orders = ({ orders }: { orders: string[] }) => {
+  const filter = useFilterMode()
+  const shown = orders.filter((order) => order.includes(filter.term ?? ""))
+  const { cursor } = useListCursor(shown.length, { vimKeys: !filter.typing })
+  useAppKeys({
+    isActive: !filter.typing,
+    onBack: () => {
+      if (!filter.active) return false
+      filter.clear()
+      return true
+    },
+  })
+  return (
+    <Page
+      title="Orders"
+      filter={
+        filter.active ? (
+          <FilterBar term={filter.term} typing={filter.typing} caret={filter.caret} matches={shown.length} />
+        ) : undefined
+      }
+      hints={filter.hints}
+    >
+      {shown.map((order, i) => (
+        <SelectableRow key={order} active={i === cursor}>{order}</SelectableRow>
+      ))}
+    </Page>
+  )
+}
+```
+
+## 🎯 FocusScope and FocusRing
+
+`<FocusScope>` binds Tab and Shift+Tab, and only the focused component inside it hears keys. `<FocusRing>` draws a border around one stop.
+
+```tsx
+<FocusScope>
+  <FocusRing label="Name">
+    <TextInput />
+  </FocusRing>
+  <FocusRing label="Plan">
+    <Select options={plans} />
+  </FocusRing>
+</FocusScope>
+```
+
+| `FocusScope` prop | Default | Description                                                                |
+| ----------------- | ------- | -------------------------------------------------------------------------- |
+| `trap`            | `false` | Nested scope only: keeps Tab inside until it unmounts, then gives focus back |
+| `autoFocus`       | `true`  | Focuses the first stop on mount                                            |
+| `keys`            | `true`  | `false` leaves Tab free                                                    |
+| `isActive`        | `true`  | `false` pauses Tab                                                         |
+
+The last three apply to the outermost scope only. `FocusRing` takes `label`, `id`, `disabled`, `autoFocus`, `width` and `flexGrow`.
+
+To move focus from code, `useFocusManager()` returns `focused`, `focus(id)`, `focusNext()`, `focusPrevious()` and `blur()`. To add your own component to a scope, call `useFocusable({ id, disabled, autoFocus })` and pass its `isFocused` to `useInput` as `isActive`.

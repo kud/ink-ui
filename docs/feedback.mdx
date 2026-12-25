@@ -1,0 +1,41 @@
+---
+title: 💬 Feedback
+description: StatusMessage, Alert, Toast and native notifications.
+---
+
+Tell the user how something went. Each variant has its own glyph (`✓` `✗` `⚠` `ℹ`), so the state never rests on colour alone.
+
+```tsx
+import { StatusMessage, Alert, Toast, notify } from "@kud/ink-ui"
+import type { StatusVariant } from "@kud/ink-ui"
+```
+
+`StatusVariant` is `"success"`, `"error"`, `"warning"` or `"info"`. The default is `"info"` everywhere.
+
+## 🔧 Components
+
+| Component       | Props                                      | What it draws                                       |
+| --------------- | ------------------------------------------ | --------------------------------------------------- |
+| `StatusMessage` | `children`, `variant`                      | One line: the glyph, then the text                  |
+| `Alert`         | `children`, `variant`, `title`             | A bordered box, with an optional bold title         |
+| `Toast`         | `message`, `variant`, `duration`, `onDone` | One line that disappears after `duration` (`2000` ms) |
+
+```tsx
+<StatusMessage variant="success">Saved</StatusMessage>
+
+<Alert variant="error" title="Build failed">
+  Two tests did not pass.
+</Alert>
+
+<Toast message="Copied" variant="success" onDone={clearToast} />
+```
+
+A `Toast` draws nothing once it has expired. Give the next one a new `key` to show it.
+
+## 🔔 notify
+
+`notify(message, options?)` posts a macOS notification, and does nothing on other systems. Options are `title`, `subtitle` and `sound` (`true` for the default sound, or a sound's name).
+
+```ts
+notify("Build finished", { title: "acme", sound: true })
+```

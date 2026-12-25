@@ -49,7 +49,7 @@ try {
 | Option   | Type       | Default           | Description                                                  |
 | -------- | ---------- | ----------------- | ------------------------------------------------------------ |
 | `title`  | `string`   | —                 | What this run is                                             |
-| `steps`  | `string[]` | `[]`              | The steps to come; the ones that never ran show as `not run` |
+| `steps`  | `string[]` | `[]`              | The steps to come, as `label` or `id:Label`; the ones that never ran show as `not run` |
 | `theme`  | `Theme`    | from the terminal | A theme from `createTheme`, exported here too                |
 | `stdin`  | stream     | `process.stdin`   | Where answers come from                                      |
 | `stdout` | stream     | `process.stdout`  | Where the rail is drawn                                      |
@@ -59,9 +59,11 @@ try {
 | Method                            | What it does                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `step(label, run, options?)`      | Runs one step and returns its result. If it throws, the step shows as `stopped` and throws again |
+| `plan(steps)`                     | Replaces the steps still to come; an empty list clears them                                      |
 | `note(text)`                      | Puts text on the rail, with no state                                                             |
 | `raw(text)`                       | Prints another program's output, untouched                                                       |
 | `confirm(question, { default? })` | `true` only for a yes                                                                            |
+| `secret(label, { id? })`          | Reads one hidden line; `undefined` when there is no answer. `id` hides that step while asking     |
 | `end(state, text)`                | Closes the rail with `done`, `stopped` or `skipped`                                              |
 | `interactive`                     | Whether a question can be asked                                                                  |
 | `signal`                          | Aborted by Ctrl-C; each step receives it too                                                     |
@@ -70,6 +72,7 @@ try {
 
 | Option     | Description                                                                         |
 | ---------- | ----------------------------------------------------------------------------------- |
+| `id`       | Matches an `id:Label` entry in `steps`, whatever this step's own label says         |
 | `detail`   | A short fact beside the label once done, as text or worked out from the result      |
 | `trace`    | `false` leaves no line when the step succeeds. A failure always shows               |
 | `terminal` | `true` when the step needs the keyboard or the screen, such as a signing passphrase |

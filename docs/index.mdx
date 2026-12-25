@@ -9,7 +9,9 @@ A warm `#FF8C00` accent colour gives your CLI a distinctive, consistent identity
 
 ## ✨ Features
 
-- **Ten ready-made components** — [Banner](/projects/ink-ui/docs/banner), [Header](/projects/ink-ui/docs/header), [Badge](/projects/ink-ui/docs/badge), [Spinner](/projects/ink-ui/docs/spinner), [Table](/projects/ink-ui/docs/table), [Tabs](/projects/ink-ui/docs/tabs), [FooterHints](/projects/ink-ui/docs/footer-hints), [LoadingScreen](/projects/ink-ui/docs/loading-screen), [KeyValue](/projects/ink-ui/docs/key-value), and [SelectableRow](/projects/ink-ui/docs/selectable-row), pre-styled and immediately usable.
+- **Ready-made components** for the [frame of a screen](/projects/ink-ui/docs/page), [layout](/projects/ink-ui/docs/layout), [tables](/projects/ink-ui/docs/table), [tabs](/projects/ink-ui/docs/tabs), [inputs](/projects/ink-ui/docs/inputs), [selection](/projects/ink-ui/docs/selection), [feedback](/projects/ink-ui/docs/feedback) and [progress](/projects/ink-ui/docs/progress), pre-styled and immediately usable.
+- **Keyboard hooks** that make [cursors, filters and focus](/projects/ink-ui/docs/keyboard) work the same on every screen.
+- **Themed to the terminal** — [colour depth, light or dark, motion and an ASCII fallback](/projects/ink-ui/docs/theme), all from one provider.
 - **Design tokens included** — a shared colour palette and spacing scale to keep every screen consistent.
 - **ESM only, zero config** — ships compiled TypeScript with full type definitions; just import and render.
 
@@ -19,7 +21,7 @@ A warm `#FF8C00` accent colour gives your CLI a distinctive, consistent identity
 npm install @kud/ink-ui
 ```
 
-`ink` and `react` are peer dependencies (Ink ≥ 4, React ≥ 18) — add them if you haven't already:
+`ink` and `react` are peer dependencies (Ink ≥ 7, React ≥ 19) — add them if you haven't already. Node 22 or later is required.
 
 ```sh
 npm install ink react
@@ -65,8 +67,8 @@ const App = () => (
         { key: "version", header: "Version", width: 10 },
       ]}
       data={[
-        { name: "ink", version: "5.0.0" },
-        { name: "react", version: "18.3.1" },
+        { name: "ink", version: "8.0.0" },
+        { name: "react", version: "19.3.1" },
       ]}
     />
 
@@ -90,18 +92,19 @@ Expected output (approximate terminal rendering):
 Dependencies
 Fetching packages…
 
-[installed] [outdated]
-
+[installed]
+[outdated]
 ⠋ Loading…
-
-Package              Version
-ink                  5.0.0
-react                18.3.1
+Open 3  Done 7
+────
+Package               Version
+ink                   8.0.0
+react                 19.3.1
 
 ↑↓ navigate  q quit
 ```
 
 ## 🚀 Next steps
 
-- Browse the components: [Banner](/projects/ink-ui/docs/banner), [Header](/projects/ink-ui/docs/header), [Badge](/projects/ink-ui/docs/badge), [Spinner](/projects/ink-ui/docs/spinner), [Table](/projects/ink-ui/docs/table), [Tabs](/projects/ink-ui/docs/tabs), [FooterHints](/projects/ink-ui/docs/footer-hints), [LoadingScreen](/projects/ink-ui/docs/loading-screen), [KeyValue](/projects/ink-ui/docs/key-value), [SelectableRow](/projects/ink-ui/docs/selectable-row).
+- Start with [Page](/projects/ink-ui/docs/page), the frame of every screen, and [Theme and terminal](/projects/ink-ui/docs/theme).
 - Align your own components with the shared palette and spacing scale in [Design Tokens](/projects/ink-ui/docs/design-tokens).
