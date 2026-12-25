@@ -2,7 +2,7 @@
 // tests stay offline. To take a new version: change REF, run this, commit.
 import { mkdirSync, writeFileSync } from "node:fs"
 
-const REF = "bf0c22b9736683ffe66561c50163289cd8618c12"
+const REF = "3e0188e22750c22f32cbcfc8a07b5c0cbe51f6d9"
 const NAMES = [
   "ascii",
   "could-not-ask",
@@ -15,6 +15,7 @@ const NAMES = [
   "notes",
   "notes-aligned",
   "piped",
+  "plan-changed",
 ]
 
 const target = new URL("../src/timeline/fixtures/", import.meta.url)

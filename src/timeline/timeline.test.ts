@@ -31,13 +31,17 @@ const LASTING = 400
 class Screen extends EventEmitter {
   isTTY = true
   raw = ""
-  rows = 30
+  rows: number
   private terminal
-  constructor(public columns: number | undefined) {
+  constructor(
+    public columns: number | undefined,
+    rows = 30,
+  ) {
     super()
+    this.rows = rows
     this.terminal = new xterm.Terminal({
       cols: columns || 80,
-      rows: 30,
+      rows,
       convertEol: true,
       allowProposedApi: true,
     })
@@ -49,9 +53,10 @@ class Screen extends EventEmitter {
     this.terminal.write(chunk, done)
     return true
   }
-  resize(columns: number) {
+  resize(columns: number, rows = this.rows) {
     this.columns = columns
-    this.terminal.resize(columns, 30)
+    this.rows = rows
+    this.terminal.resize(columns, rows)
     this.emit("resize")
   }
   async text(): Promise<string> {
@@ -120,13 +125,17 @@ class Keyboard extends EventEmitter {
 const open = (
   options: {
     columns?: number | undefined
+    rows?: number
     title?: string
     steps?: string[]
     ascii?: boolean
     piped?: boolean
   } = {},
 ) => {
-  const stdout = new Screen("columns" in options ? options.columns : 80)
+  const stdout = new Screen(
+    "columns" in options ? options.columns : 80,
+    options.rows ?? 30,
+  )
   const stdin = new Keyboard()
   if (options.piped) {
     stdout.isTTY = false
@@ -312,6 +321,36 @@ describe("the shared fixtures", () => {
     await timeline.step("Commit", () => {}, { detail: "1a2b3c4" })
     await timeline.end("done", "1 commit created.")
     expect(await stdout.text()).toBe(fixture(name))
+  })
+
+  it.each([
+    ["in a terminal", { piped: false }],
+    ["piped", { piped: true }],
+  ])("plan-changed (%s)", async (_, { piped }) => {
+    const { timeline, stdout } = open({
+      piped,
+      steps: [
+        "check:Run the tests",
+        "build:Build it",
+        "publish:Publish it",
+      ],
+    })
+    await timeline.step("Ran the tests", () => {}, {
+      id: "check",
+      detail: "212 tests",
+    })
+    timeline.plan(["build:Build it", "sign:Sign it", "publish:Publish it"])
+    await timeline
+      .step(
+        "Built it",
+        () => Promise.reject(new Error("src/index.ts: missing export")),
+        { id: "build" },
+      )
+      .catch(() => {})
+    await timeline.end("stopped", "Nothing was published.")
+    expect(piped ? stdout.raw : await stdout.text()).toBe(
+      fixture("plan-changed"),
+    )
   })
 })
 
@@ -601,5 +640,244 @@ describe("steps", () => {
       expect(Math.max(...widths)).toBeGreaterThan(70)
       expect(Math.max(...widths)).toBeLessThanOrEqual(80)
     }
+  })
+})
+
+describe("plan and id:Label steps", () => {
+  it("matches by id, keeps non-word prefixes bare, and replaces pending with plan()", async () => {
+    const { timeline, stdout } = open({
+      piped: true,
+      steps: ["a:Do A", "Step 2: do B", "b:Do C"],
+    })
+    await timeline.step("Did A", () => {}, { id: "a" })
+    await timeline.step("Step 2: do B", () => {})
+    timeline.plan(["c:Do D", "Do E"])
+    await timeline.step("Did E", () => {}, { id: "Do E" })
+    await timeline.end("done", "Ok")
+    expect(stdout.raw).toContain("-  not run    Do D\n│\n✓  done       Ok\n")
+    expect(stdout.raw).not.toContain("Do A")
+    expect(stdout.raw).not.toContain("Do C")
+    expect(stdout.raw).not.toContain("Do E")
+  })
+
+  it("clears the plan when plan([]) is called and rejects after end()", async () => {
+    const { timeline, stdout } = open({ piped: true, steps: ["a:A"] })
+    timeline.plan([])
+    await timeline.end("done", "Ok")
+    expect(stdout.raw).not.toContain("not run")
+    expect(() => timeline.plan(["b:B"])).toThrow("already ended")
+  })
+
+  it("leaves no not run lines when all steps are matched by id", async () => {
+    const { timeline, stdout } = open({
+      piped: true,
+      steps: ["check:Run tests", "build:Build it"],
+    })
+    await timeline.step("Ran tests", () => {}, { id: "check" })
+    await timeline.step("Built it", () => {}, { id: "build" })
+    await timeline.end("done", "Done.")
+    expect(stdout.raw).not.toContain("not run")
+  })
+})
+
+describe("the tail", () => {
+  const LONG_STEPS = [
+    "check:Check",
+    "build:Build",
+    "sign:Sign",
+    "tag:Tag",
+    "publish:Publish",
+    "notes:Write the notes",
+    "post:Post",
+  ]
+
+  it("shows under a question with at most five rows and clears when answered", async () => {
+    const { timeline, stdin, stdout } = open({ steps: LONG_STEPS })
+    await timeline.step("Checked", () => {}, { id: "check" })
+    const answer = timeline.confirm("Go on?")
+    await untilAsked(stdout, "Go on?")
+    expect(await stdout.text()).toBe(
+      "┌  Release 1.4.0\n│\n✓  done       Checked\n│\n◆  your turn  Go on? (y/N)\n│\n○             Build\n○             Sign\n○             Tag\n○             Publish\n○             and 2 more\n",
+    )
+    stdin.press("n")
+    expect(await answer).toBe(false)
+    await timeline.end("skipped", "Nothing was published.")
+    const final = await stdout.text()
+    expect(final).toContain("◇  answered   Go on? no\n│\n-  not run    Build")
+    expect(final).not.toContain("○")
+  })
+
+  it("shows under a running step, and uses a dot in ASCII", async () => {
+    const { timeline, stdout } = open({ steps: LONG_STEPS })
+    const step = timeline.step("Checked", () => wait(LASTING), { id: "check" })
+    await vi.waitFor(async () =>
+      expect(await stdout.text()).toContain("○             Build"),
+    )
+    await step
+    await timeline.end("done", "Over.")
+    expect(await stdout.text()).not.toContain("○")
+
+    const ascii = open({ steps: LONG_STEPS, ascii: true })
+    const asciiStep = ascii.timeline.step("Checked", () => wait(LASTING), {
+      id: "check",
+    })
+    await vi.waitFor(async () =>
+      expect(await ascii.stdout.text()).toContain("|\n.             Build"),
+    )
+    await asciiStep
+    await ascii.timeline.end("done", "Over.")
+    expect(await ascii.stdout.text()).not.toContain(".             Build")
+  })
+
+  it("cuts each tail row to one line when narrow", async () => {
+    const { timeline, stdin, stdout } = open({
+      columns: 24,
+      steps: ["check:Check", "long:A very long pending step label"],
+    })
+    await timeline.step("Checked", () => {}, { id: "check" })
+    const answer = timeline.confirm("Go?")
+    await untilAsked(stdout, "Go?")
+    const text = await stdout.text()
+    const tailRow = text.split("\n").find((line) => line.startsWith("○"))
+    expect(tailRow).toBeDefined()
+    expect(tailRow!.length).toBeLessThanOrEqual(24)
+    expect(tailRow).toContain("…")
+    stdin.press("n")
+    await answer
+    await timeline.end("skipped", "Over.")
+  })
+
+  it("is hidden under 12 rows, shown from 12 rows, and never drawn when piped", async () => {
+    const short = open({ rows: 11, steps: LONG_STEPS })
+    await short.timeline.step("Checked", () => {}, { id: "check" })
+    const shortAsk = short.timeline.confirm("Go?")
+    await untilAsked(short.stdout, "Go?")
+    expect(await short.stdout.text()).not.toContain("○")
+    short.stdin.press("n")
+    await shortAsk
+    await short.timeline.end("skipped", "Over.")
+
+    const tall = open({ rows: 12, steps: LONG_STEPS })
+    await tall.timeline.step("Checked", () => {}, { id: "check" })
+    const tallAsk = tall.timeline.confirm("Go?")
+    await untilAsked(tall.stdout, "Go?")
+    expect(await tall.stdout.text()).toContain("○             Build")
+    tall.stdin.press("n")
+    await tallAsk
+    await tall.timeline.end("skipped", "Over.")
+
+    const piped = open({ piped: true, steps: LONG_STEPS })
+    await piped.timeline.step("Checked", () => {}, { id: "check" })
+    await piped.timeline.end("done", "Over.")
+    expect(piped.stdout.raw).not.toContain("○")
+  })
+})
+
+describe("secret", () => {
+  const untilSecret = async (stdout: Screen, cue = "(hidden)") => {
+    await vi.waitFor(async () => expect(await stdout.text()).toContain(cue), 4000)
+  }
+
+  it("asks on the rail with the tail omitting its own id, echoes nothing, and clears when answered", async () => {
+    const { timeline, stdin, stdout } = open({
+      title: "Replace GITHUB_TOKEN",
+      steps: [
+        "keepass:Open KeePass",
+        "paste:Paste it here",
+        "test:Test it",
+      ],
+    })
+    const run = (async () => {
+      let value: string | undefined
+      for (const triesLeft of [2, 1]) {
+        value = await timeline.secret("KeePass password (hidden)", {
+          id: "keepass",
+        })
+        if (value === "rightone") break
+        timeline.note(`That did not open it. ${triesLeft} tries left.`)
+      }
+      await timeline.step("Opened KeePass", () => {}, { id: "keepass" })
+      await timeline.end("done", `Unlocked, ${value?.length ?? 0} characters.`)
+    })()
+
+    await untilSecret(stdout)
+    expect(await stdout.text()).toBe(
+      "┌  Replace GITHUB_TOKEN\n│\n◆  your turn  KeePass password (hidden)\n│\n○             Paste it here\n○             Test it\n",
+    )
+    stdin.press("wrongone\r")
+    await vi.waitFor(
+      async () => expect(await stdout.text()).toContain("2 tries left."),
+      4000,
+    )
+    await untilSecret(stdout)
+    stdin.press("rightX\x7fone\r")
+    await run
+
+    expect(await stdout.text()).toBe(
+      "┌  Replace GITHUB_TOKEN\n│\n│             That did not open it. 2 tries left.\n│\n✓  done       Opened KeePass\n│\n-  not run    Paste it here\n-  not run    Test it\n│\n✓  done       Unlocked, 8 characters.\n",
+    )
+    expect(stdout.raw).not.toContain("wrongone")
+    expect(stdout.raw).not.toContain("rightone")
+    expect(stdout.raw).not.toContain("rightX")
+    expect(stdin.isRaw).toBe(false)
+  })
+
+  it("handles Ctrl-C as no answer interrupted and sets exitCode 130 on end", async () => {
+    const { timeline, stdin, stdout } = open({
+      title: "Replace GITHUB_TOKEN",
+      steps: ["keepass:Open KeePass"],
+    })
+    const pending = timeline.secret("KeePass password (hidden)", {
+      id: "keepass",
+    })
+    await untilSecret(stdout)
+    stdin.press(CTRL_C)
+    expect(await pending).toBeUndefined()
+    await timeline.end("stopped", "Nothing changed.")
+    expect(await stdout.text()).toContain(
+      "-  no answer  KeePass password (hidden) interrupted\n",
+    )
+    expect(process.exitCode).toBe(130)
+  })
+
+  it("handles closed input (Ctrl-D and stream end) as no answer no input", async () => {
+    for (const close of [
+      (stdin: Keyboard) => stdin.press(CTRL_D),
+      (stdin: Keyboard) => stdin.emit("end"),
+    ]) {
+      const { timeline, stdin, stdout } = open({ steps: [] })
+      const pending = timeline.secret("Password (hidden)")
+      await untilSecret(stdout)
+      close(stdin)
+      expect(await pending).toBeUndefined()
+      await timeline.end("skipped", "Nothing changed.")
+      expect(await stdout.text()).toContain(
+        "-  no answer  Password (hidden) no input\n",
+      )
+    }
+  })
+
+  it("reports could not ask when raw mode fails, and draws nothing when piped", async () => {
+    const { timeline, stdin, stdout } = open({ steps: [] })
+    stdin.setRawMode = () => {
+      throw new Error("no raw mode")
+    }
+    expect(await timeline.secret("Password (hidden)")).toBeUndefined()
+    await timeline.end("skipped", "Nothing changed.")
+    expect(await stdout.text()).toContain(
+      "-  no answer  Password (hidden) could not ask\n",
+    )
+
+    const piped = open({ piped: true, steps: [] })
+    expect(await piped.timeline.secret("Password (hidden)")).toBeUndefined()
+    await piped.timeline.end("skipped", "Nothing changed.")
+    expect(piped.stdout.raw).not.toContain("Password")
+    expect(piped.stdout.raw).not.toContain("your turn")
+  })
+
+  it("refuses to ask after end()", async () => {
+    const { timeline } = open({ piped: true, steps: [] })
+    await timeline.end("done", "Over.")
+    await expect(timeline.secret("Password")).rejects.toThrow("already ended")
   })
 })

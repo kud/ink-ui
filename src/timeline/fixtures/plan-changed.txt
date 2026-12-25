@@ -1,0 +1,10 @@
+┌  Release 1.4.0
+│
+✓  done       Ran the tests · 212 tests
+│
+✗  stopped    Built it · src/index.ts: missing export
+│
+-  not run    Sign it
+-  not run    Publish it
+│
+✗  stopped    Nothing was published.

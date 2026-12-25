@@ -5,15 +5,17 @@
 // line is written, so finished lines are plain output that Ink never redraws,
 // and a program that needs the terminal finds it free.
 import React, { useEffect, useRef, useState } from "react"
-import { render, Text, useAnimation, useInput } from "ink"
+import { Box, render, Text, useAnimation, useInput } from "ink"
 import stringWidth from "string-width"
 import type { Theme } from "../theme/theme.js"
-import { stateLines } from "./lines.js"
+import { stateLines, TAIL_MIN_ROWS, tailLines } from "./lines.js"
 
 type Streams = { stdin: NodeJS.ReadStream; stdout: NodeJS.WriteStream }
 
 type Base = Streams & {
   theme: Theme
+  /** Pending step labels still to come, drawn under the live line. */
+  pending?: readonly string[]
   onInterrupt: () => void
   /** Ink gave up after it had started: nothing more will come from it. */
   onFailure?: (error: unknown) => void
@@ -25,28 +27,51 @@ type Frame = { rows: number[] }
 export type Live = { close: () => Promise<void> }
 
 const widthOf = (stdout: NodeJS.WriteStream): number => stdout.columns || 80
+const rowsOf = (stdout: NodeJS.WriteStream): number => stdout.rows || 24
 
-const useWidth = (stdout: NodeJS.WriteStream): number => {
-  const [width, setWidth] = useState(widthOf(stdout))
+const useSize = (stdout: NodeJS.WriteStream): { width: number; rows: number } => {
+  const [size, setSize] = useState(() => ({
+    width: widthOf(stdout),
+    rows: rowsOf(stdout),
+  }))
   useEffect(() => {
-    const onResize = () => setWidth(widthOf(stdout))
+    const onResize = () =>
+      setSize({ width: widthOf(stdout), rows: rowsOf(stdout) })
     stdout.on("resize", onResize)
     return () => void stdout.off("resize", onResize)
   }, [stdout])
-  return width
+  return size
 }
+
+const tailFor = (
+  theme: Theme,
+  rows: number,
+  pending: readonly string[],
+): string[] =>
+  rows >= TAIL_MIN_ROWS ? tailLines({ theme, width: undefined }, pending) : []
+
+const Tail = ({ lines }: { lines: readonly string[] }) => (
+  <>
+    {lines.map((line, index) => (
+      <Text key={index} wrap="truncate-end">
+        {line}
+      </Text>
+    ))}
+  </>
+)
 
 type RunningProps = Base & { label: string }
 
 const Running = ({
   label,
   theme,
+  pending = [],
   stdin,
   stdout,
   onInterrupt,
   shown,
 }: RunningProps & { shown: Frame }) => {
-  const width = useWidth(stdout)
+  const { width, rows } = useSize(stdout)
   const moving = theme.policy.motion
   const { frame } = useAnimation({ interval: 80, isActive: moving })
   // Keys are read and dropped: left to the terminal they would be echoed into
@@ -61,8 +86,18 @@ const Running = ({
   const line = stateLines({ theme, width: undefined }, "running", label, {
     icon: frames[moving ? frame % frames.length : 0],
   })[0]!
-  shown.rows = [Math.min(stringWidth(line), width)]
-  return <Text wrap="truncate-end">{line}</Text>
+  const tail = tailFor(theme, rows, pending)
+  shown.rows = [
+    Math.min(stringWidth(line), width),
+    ...tail.map((row) => Math.min(stringWidth(row), width)),
+  ]
+  if (!tail.length) return <Text wrap="truncate-end">{line}</Text>
+  return (
+    <Box flexDirection="column">
+      <Text wrap="truncate-end">{line}</Text>
+      <Tail lines={tail} />
+    </Box>
+  )
 }
 
 /** How long keys typed before the question take to arrive, once Ink reads. */
@@ -78,12 +113,13 @@ const Ask = ({
   question,
   enterMeansYes,
   theme,
+  pending = [],
   stdout,
   onAnswer,
   onInterrupt,
   shown,
 }: AskProps & { shown: Frame }) => {
-  const width = useWidth(stdout)
+  const { width, rows } = useSize(stdout)
   const ready = useRef(false)
   useEffect(() => {
     const timer = setTimeout(() => (ready.current = true), STALE_KEYS_MS)
@@ -99,8 +135,84 @@ const Ask = ({
   })
   const text = `${question} ${enterMeansYes ? "(Y/n)" : "(y/N)"}`
   const lines = stateLines({ theme, width }, "asking", text)
-  shown.rows = lines.map((line) => stringWidth(line))
-  return <Text>{lines.join("\n")}</Text>
+  const tail = tailFor(theme, rows, pending)
+  shown.rows = [
+    ...lines.map((line) => stringWidth(line)),
+    ...tail.map((row) => Math.min(stringWidth(row), width)),
+  ]
+  if (!tail.length) return <Text>{lines.join("\n")}</Text>
+  return (
+    <Box flexDirection="column">
+      <Text>{lines.join("\n")}</Text>
+      <Tail lines={tail} />
+    </Box>
+  )
+}
+
+type SecretProps = Base & {
+  label: string
+  onSubmit: (value: string) => void
+  onClosed: () => void
+}
+
+const AskSecret = ({
+  label,
+  theme,
+  pending = [],
+  stdout,
+  onSubmit,
+  onClosed,
+  onInterrupt,
+  shown,
+}: SecretProps & { shown: Frame }) => {
+  const { width, rows } = useSize(stdout)
+  const value = useRef("")
+  useInput((input, key) => {
+    if (key.ctrl && input === "c") return onInterrupt()
+    if (key.ctrl && input === "d") return onClosed()
+    if (key.return) return onSubmit(value.current)
+    if (key.backspace || key.delete) {
+      value.current = Array.from(value.current).slice(0, -1).join("")
+      return
+    }
+    if (key.ctrl && input === "u") {
+      value.current = ""
+      return
+    }
+    if (
+      key.ctrl ||
+      key.meta ||
+      key.escape ||
+      key.upArrow ||
+      key.downArrow ||
+      key.leftArrow ||
+      key.rightArrow ||
+      key.pageUp ||
+      key.pageDown ||
+      key.tab
+    )
+      return
+    if (!input) return
+    const newline = input.search(/[\r\n]/)
+    if (newline >= 0) {
+      value.current += input.slice(0, newline)
+      return onSubmit(value.current)
+    }
+    value.current += input
+  })
+  const line = stateLines({ theme, width: undefined }, "asking", label)[0]!
+  const tail = tailFor(theme, rows, pending)
+  shown.rows = [
+    Math.min(stringWidth(line), width),
+    ...tail.map((row) => Math.min(stringWidth(row), width)),
+  ]
+  if (!tail.length) return <Text wrap="truncate-end">{line}</Text>
+  return (
+    <Box flexDirection="column">
+      <Text wrap="truncate-end">{line}</Text>
+      <Tail lines={tail} />
+    </Box>
+  )
 }
 
 /**
@@ -160,3 +272,6 @@ export const showRunning = (props: RunningProps): Live =>
 
 export const askQuestion = (props: AskProps): Live =>
   mount((shown) => <Ask shown={shown} {...props} />, props)
+
+export const askSecret = (props: SecretProps): Live =>
+  mount((shown) => <AskSecret shown={shown} {...props} />, props)
