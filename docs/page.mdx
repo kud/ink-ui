@@ -1,0 +1,62 @@
+---
+title: 🖼️ Page
+description: The one frame every screen of an app sits in.
+---
+
+`<Page>` draws a round border around a title row, an optional filter, tabs, the body, a counter and the key hints. Use it for every screen, loading and error included, so the frame never comes and goes. It binds no keys.
+
+```tsx
+import { Page, PAGE_CHROME } from "@kud/ink-ui"
+import type { PageStatus } from "@kud/ink-ui"
+```
+
+## 🔧 Props
+
+| Prop       | Type                 | Default  | Description                                                           |
+| ---------- | -------------------- | -------- | --------------------------------------------------------------------- |
+| `title`    | `string`             | —        | The app's name, bold in the accent                                    |
+| `children` | `ReactNode`          | —        | The body                                                              |
+| `icon`     | `string`             | —        | One glyph before the name                                             |
+| `count`    | `number`             | —        | How many things the page holds                                        |
+| `noun`     | `string`             | `"item"` | What `count` counts; an `s` is added unless the count is 1            |
+| `facts`    | `string`             | —        | Free dim text after the name; ignored when `count` is set             |
+| `user`     | `string`             | —        | Whose things these are, without the `@`                               |
+| `scope`    | `string`             | —        | A further scope or a breadcrumb, dim                                  |
+| `alert`    | `string`             | —        | Something to act on today, bold in the accent                         |
+| `critical` | `boolean`            | `false`  | Draws `alert` in red                                                  |
+| `status`   | `PageStatus`         | —        | `{ text, tone }`, where `tone` is `"news"`, `"busy"` or `"quiet"`     |
+| `filter`   | `ReactNode`          | —        | A `FilterBar`, on the blank row under the title                       |
+| `tabs`     | `ReactNode`          | —        | A `Tabs` strip                                                        |
+| `counter`  | `string`             | —        | Right-aligned above the hints, such as `3 of 12`                      |
+| `hints`    | `Hint[]`             | —        | Your own key hints; without them no footer is drawn                   |
+| `page`     | `"root" \| "nested"` | `"root"` | `nested` adds `⌫ back` to the footer                                  |
+| `help`     | `boolean`            | `true`   | `false` drops `? help` from the footer                                |
+| `gap`      | `boolean`            | `true`   | `false` drops the blank row above the body                            |
+| `fill`     | `boolean`            | `false`  | Sizes the frame to the terminal and follows it on resize              |
+| `width`    | `number`             | —        | Fixed width; wins over `fill`                                         |
+| `height`   | `number`             | —        | Fixed height; wins over `fill`                                        |
+
+`PAGE_CHROME` is `4`: the two borders, the title row and the blank row under it. Subtract it when you size a body to the terminal, along with the tabs, counter and footer rows you use.
+
+## 💡 Examples
+
+```tsx
+<Page
+  icon="◆"
+  title="Orders"
+  count={12}
+  user="acme"
+  status={{ text: "updated 2m ago", tone: "quiet" }}
+  counter="3 of 12"
+  hints={[
+    ["↑↓", "move"],
+    ["⏎", "open"],
+  ]}
+  fill
+>
+  <SelectableRow active>Order 1042</SelectableRow>
+  <SelectableRow>Order 1043</SelectableRow>
+</Page>
+```
+
+The footer ends with `? help` and `q quit` on its own; pass only your own hints.

@@ -3,7 +3,7 @@ title: 🎨 Design Tokens
 description: The shared colour palette and spacing scale that keep every screen consistent.
 ---
 
-Every component is built on the same set of design tokens. Import `colors`, `palette`, `priorityColors` and `spacing` to keep your own components aligned with the design system.
+Every component is built on the same set of design tokens. Import `colors`, `palette`, `priorityColors` and `spacing` to keep your own components aligned with the design system. In a component, prefer [`useTheme()`](/projects/ink-ui/docs/theme): it gives the same colours adapted to the terminal, light background and `NO_COLOR` included.
 
 ```ts
 import { colors, palette, priorityColors, spacing } from "@kud/ink-ui";
@@ -34,6 +34,8 @@ import type { Color, Palette, PriorityColor, Spacing } from "@kud/ink-ui";
 | `colors.trackHighlight` | `#6B7480` | Skeleton shimmer crest                           |
 
 Every value is drawn from `palette`, tuned to the dark ground `#1a1b27`: dark-only, truecolour assumed, and chalk downsamples on a 256-colour terminal. `priorityColors` steps priority by lightness: `highest` and `high` `#E4E4EC`, `medium` `#BCBCBC`, `low` and `lowest` `#9E9E9E`.
+
+`softColors`, `tonalColors` and `tonalStrongColors` hold the quieter fills that `Pill` draws.
 
 `Color` is the union of these token values, so you can type props that accept a palette colour.
 

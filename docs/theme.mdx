@@ -1,0 +1,59 @@
+---
+title: 🌗 Theme and terminal
+description: One answer for what the terminal can show, read by every component.
+---
+
+`probeTerminal()` finds out what the terminal can draw, `<ThemeProvider>` turns that into a theme, and `useTheme()` reads it. Every component picks its colours, glyphs and motion from there.
+
+```tsx
+import { render } from "ink"
+import { ThemeProvider, probeTerminal } from "@kud/ink-ui"
+
+const capabilities = await probeTerminal()
+
+render(
+  <ThemeProvider capabilities={capabilities}>
+    <App />
+  </ThemeProvider>,
+)
+```
+
+Probe **before** Ink's `render()`: Ink takes stdin as it mounts, and a late reply would be read as keystrokes. The probe never throws, and gives up after `timeout` milliseconds (`200` by default). In a pipe, in CI and inside tmux or screen it asks nothing and answers from the environment.
+
+## 🔧 ThemeProvider props
+
+| Prop           | Type                              | Default                  | Description                                        |
+| -------------- | --------------------------------- | ------------------------ | -------------------------------------------------- |
+| `capabilities` | `TerminalCapabilities`            | from the environment     | What `probeTerminal()` returned                    |
+| `name`         | `"default" \| "minimal" \| "plain"` | `"default"`            | Full palette, the 16 ANSI colours, or no colour    |
+| `background`   | `"dark" \| "light"`               | as reported, else `dark` | Which layer of the palette to use                  |
+| `icons`        | `"unicode" \| "nerd" \| "ascii"`  | from the locale          | Glyph set; `ascii` when the locale is not UTF-8    |
+| `theme`        | `Theme`                           | —                        | One you made with `createTheme`; wins over the rest |
+
+`plain` is forced whenever the terminal has no colour, `NO_COLOR` included.
+
+## 🪝 useTheme
+
+```tsx
+import { Text } from "ink"
+import { useTheme } from "@kud/ink-ui"
+
+const Done = () => {
+  const { colors, glyphs } = useTheme()
+  return <Text color={colors.success}>{glyphs.success} done</Text>
+}
+```
+
+| Field      | What it holds                                                                          |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `colors`   | Every token at the terminal's depth, or `undefined` without colour                     |
+| `glyphs`   | Status marks, pointer, dots, rules, bars and the border style                          |
+| `policy`   | `color`, `motion`, `static`, `screenReader`, `unicode` and `hyperlinks`, as booleans   |
+
+Without a provider, `useTheme()` returns the dark palette and unicode glyphs, and still honours `NO_COLOR`, `NO_MOTION`, `REDUCE_MOTION`, a pipe and `INK_SCREEN_READER`.
+
+`paint(theme, color)` returns a colour you were given, or `undefined` when the theme draws none. `validateTheme(theme)` lists the tokens a theme is missing.
+
+## 🔣 Nerd Font icons
+
+`setIconMode("nerd")` swaps the four status marks for their Nerd Font forms. Call it once, before the first render. The default is `"text"`, and `getIconMode()` reads it back.

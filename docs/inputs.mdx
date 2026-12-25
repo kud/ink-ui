@@ -1,0 +1,76 @@
+---
+title: ⌨️ Inputs
+description: Text, email, password and yes/no prompts.
+---
+
+Each input listens for keys on its own. With several on one screen, wrap them in a [FocusScope](/projects/ink-ui/docs/keyboard) so only the focused one hears them.
+
+```tsx
+import { TextInput, EmailInput, PasswordInput, ConfirmInput } from "@kud/ink-ui"
+```
+
+## 🔧 Shared props
+
+All four take:
+
+| Prop         | Type      | Default | Description                               |
+| ------------ | --------- | ------- | ----------------------------------------- |
+| `isDisabled` | `boolean` | `false` | Stops listening for keys                  |
+| `focusId`    | `string`  | —       | Id for `useFocusManager().focus(id)`      |
+| `autoFocus`  | `boolean` | `false` | Takes focus first inside a `FocusScope`   |
+
+The three text fields also take:
+
+| Prop           | Type                      | Default | Description                                         |
+| -------------- | ------------------------- | ------- | --------------------------------------------------- |
+| `placeholder`  | `string`                  | `""`    | Dim text while the field is empty                   |
+| `defaultValue` | `string`                  | `""`    | Starting value; not on `PasswordInput`              |
+| `onChange`     | `(value: string) => void` | —       | Called on every edit                                |
+| `onSubmit`     | `(value: string) => void` | —       | Called on Enter                                     |
+
+## ✏️ TextInput
+
+Adds `onCancel`, called on `esc`. The value is kept.
+
+```tsx
+<TextInput placeholder="Project name" onSubmit={create} onCancel={close} />
+```
+
+## 📧 EmailInput
+
+Suggests the rest of the domain once you start typing it after the `@`, and Tab accepts it. `domains` replaces the built-in list (`gmail.com`, `outlook.com`, `hotmail.com`, `yahoo.com`, `icloud.com`, `proton.me`).
+
+```tsx
+<EmailInput domains={["example.com"]} onSubmit={invite} />
+```
+
+## 🔒 PasswordInput
+
+| Prop     | Type      | Default | Description                                               |
+| -------- | --------- | ------- | --------------------------------------------------------- |
+| `secure` | `boolean` | `true`  | Reads the line as `sudo` does, showing nothing as you type |
+| `mask`   | `string`  | `"*"`   | Character per letter; only with `secure={false}`          |
+
+In secure mode the terminal can lock keyboard input to the prompt, and `placeholder` replaces the `(typing hidden)` hint. `onChange` fires once, with the whole line, on Enter. Every other `useInput` must be inactive while it is focused; if one is not, or stdin is not a terminal, it falls back to the masked field.
+
+```tsx
+<PasswordInput onSubmit={login} />
+<PasswordInput secure={false} placeholder="Password" onSubmit={login} />
+```
+
+## ❓ ConfirmInput
+
+Draws `(Y/n)` and listens for `y`, `n` and Enter. Write the question beside it.
+
+| Prop            | Type                    | Default     | Description                                          |
+| --------------- | ----------------------- | ----------- | ---------------------------------------------------- |
+| `onConfirm`     | `() => void`            | —           | Called on yes                                        |
+| `onCancel`      | `() => void`            | —           | Called on no                                         |
+| `defaultChoice` | `"confirm" \| "cancel"` | `"confirm"` | What Enter means; `"cancel"` draws `(y/N)`           |
+
+```tsx
+<Box gap={1}>
+  <Text>Delete this order?</Text>
+  <ConfirmInput defaultChoice="cancel" onConfirm={remove} onCancel={close} />
+</Box>
+```
