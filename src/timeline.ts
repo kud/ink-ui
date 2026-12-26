@@ -10,6 +10,7 @@ export type {
   TimelineEndState,
   TimelineOptions,
   TimelineSecretOptions,
+  TimelineSkipOptions,
   TimelineStepOptions,
 } from "./timeline/create-timeline.js"
 export { createTheme } from "./theme/theme.js"

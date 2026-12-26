@@ -57,6 +57,13 @@ export type TimelineSecretOptions = {
   id?: string
 }
 
+export type TimelineSkipOptions = {
+  /** Matches a pending `id:Label` entry on the plan, whatever this line says. */
+  id?: string
+  /** Optional short reason drawn after `·` (or `-` in ASCII mode). */
+  reason?: string
+}
+
 export type Timeline = {
   /** Whether a question can be asked: a terminal on both ends, outside CI. */
   readonly interactive: boolean
@@ -68,6 +75,8 @@ export type Timeline = {
     run: (context: { signal: AbortSignal }) => T | Promise<T>,
     options?: TimelineStepOptions<T>,
   ) => Promise<T>
+  /** Mark a step as not run mid-run, removing any matching pending entry. */
+  skip: (label: string, options?: TimelineSkipOptions) => void
   /** Replace the steps still to come. An empty list clears the plan. */
   plan: (steps: readonly string[]) => void
   /** Text on the rail, with no state. */
@@ -145,8 +154,10 @@ export const createTimeline = ({
     width: terminal ? stdout.columns || 80 : undefined,
   })
   let spaced = false
+  let lastSkipped = false
   const write = (lines: string[]) => {
     spaced = false
+    lastSkipped = false
     stdout.write(`${lines.join("\n")}\n`)
   }
   /** One empty rail line, never two in a row. */
@@ -178,9 +189,11 @@ export const createTimeline = ({
       .map((entry) => entry.label)
 
   const skipWaiting = () => {
-    if (pending.length) space()
-    for (const { label } of pending)
+    if (pending.length && !lastSkipped) space()
+    for (const { label } of pending) {
       write(stateLines(context(), "skipped", label))
+      lastSkipped = true
+    }
     pending.length = 0
   }
 
@@ -288,6 +301,16 @@ export const createTimeline = ({
         // Nobody is left to hear it when the step ends first.
         interrupted.promise.catch(() => {})
       }
+    },
+
+    skip: (label, { id, reason } = {}) => {
+      assertOpen()
+      consume(id, label)
+      if (!lastSkipped) space()
+      const between = separator(theme)
+      const text = reason ? `${label}${between}${reason}` : label
+      write(stateLines(context(), "skipped", text))
+      lastSkipped = true
     },
 
     plan: (next) => {
