@@ -280,7 +280,7 @@ between apps. `⌫` is shown, `esc` implied.
 | A scrolling list of selectable rows | `useListCursor` + `SelectableRow`, one row per item |
 | A list or detail body before its first load lands | `SkeletonRows` in the body, `SkeletonBar` for a lone value, `count: null` on tabs — then real content, kept through every refresh |
 | A long scrollable text/log region | `ScrollView` with `StyledLine[]` — it owns its own scroll keys |
-| A tab bar | `useTabs` + `Tabs` — the hook holds `active`, the component renders it; a tab takes an optional `icon` before its label, and the strip folds inactive icon tabs to `icon count` when it does not fit its `width` |
+| A tab bar | `useTabs` + `Tabs` — the hook holds `active`, the component renders it; a tab takes an optional `icon` before its label, and the strip folds inactive icon tabs to `icon count` when it does not fit its `width`, then collapses to the active tab between `‹ ›` with `tab 1 of 7` and the tabs that warn |
 | Tabular data with aligned columns | `Table` with a `Column[]` spec — do not lay out columns by hand |
 | A table you move through, sort and pick rows from | `useTable` + `Table`, spreading `tableProps` — the hook owns ↑↓ ←→ `s` `␣` `a`, the table draws the window; give it `height` and only that many rows render, however many there are |
 | A column whose cell is a state | `statusColumn` — glyph, word and token together, sorted by severity |

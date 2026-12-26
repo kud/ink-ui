@@ -6,6 +6,8 @@ import { glyph } from "@kud/glyphs"
 import {
   Tabs,
   shouldFoldTabs,
+  shouldCollapseTabs,
+  collapsedTrailOf,
   tabLabelStyle,
   tabCountStyle,
   tabCountChipFill,
@@ -823,10 +825,12 @@ describe("Tabs narrow fold", () => {
   })
 
   it("never folds a tab without an icon", () => {
+    // One column short with nothing to fold to: the strip collapses instead of
+    // inventing a fold for a tab that has no icon to stand for it.
     const frame =
-      render(<Tabs active="open" items={items} width={5} />).lastFrame() ?? ""
-    expect(frame).toContain(`Open ${chip("3")}`)
-    expect(frame).toContain("Done")
+      render(<Tabs active="open" items={items} width={13} />).lastFrame() ?? ""
+    expect(frame).toContain(`‹ Open ${chip("3")} ›`)
+    expect(frame).not.toContain("Done")
   })
 
   it("leaves an iconless tab full beside folded neighbours", () => {
@@ -862,7 +866,7 @@ describe("Tabs narrow fold", () => {
             },
             { value: "fresh", label: "Fresh", count: null, icon: "▲" },
           ]}
-          width={10}
+          width={31}
         />,
       ).lastFrame() ?? ""
     expect(frame).toContain(`◉ ${chip("20/97")}`)
@@ -964,7 +968,7 @@ describe("Tabs warning", () => {
       { value: "qa", label: "QA", icon: "Q", count: 27 },
     ]
     const frame =
-      render(<Tabs active="qa" items={iconed} width={10} />).lastFrame() ?? ""
+      render(<Tabs active="qa" items={iconed} width={20} />).lastFrame() ?? ""
     expect(frame.split("\n")[0]).toBe(
       `R ${chip(`2 ${WARN} 1`)}  Q QA ${chip("27")}`,
     )
@@ -977,5 +981,128 @@ describe("Tabs warning", () => {
         <Tabs active="qa" items={warned} width={stringWidth(full)} />,
       ).lastFrame() ?? ""
     expect(frame.split("\n")[0]).toBe(full)
+  })
+})
+
+/*
+ * A strip that does not fit even folded stops showing every tab: the active one
+ * stays whole between `‹ ›`, the right edge says where it sits and names every
+ * other tab that warns. Measured, like the fold, and never on an unknown width.
+ */
+describe("Tabs collapsed", () => {
+  const WARN = glyph("warning")
+  const board = [
+    { value: "progress", label: "In progress", count: 2 },
+    { value: "review", label: "Review", count: 1 },
+    { value: "qa", label: "QA", count: 2, warning: 1 },
+    { value: "merge", label: "Ready to merge", count: 2 },
+    { value: "blocked", label: "Blocked", count: 1 },
+    { value: "todo", label: "To do", count: 1 },
+    { value: "done", label: "Done", count: 2 },
+  ]
+
+  it("decides off the measured strip, and never for one tab or an unknown width", () => {
+    expect(shouldCollapseTabs(46, 45, 7)).toBe(true)
+    expect(shouldCollapseTabs(45, 45, 7)).toBe(false)
+    expect(shouldCollapseTabs(46, undefined, 7)).toBe(false)
+    expect(shouldCollapseTabs(46, 45, 1)).toBe(false)
+  })
+
+  it("draws the active tab between the arrows, its place and the tab that warns", () => {
+    const frame =
+      render(<Tabs active="progress" items={board} width={45} />).lastFrame() ??
+      ""
+    const left = `‹ In progress ${chip("2")} ›`
+    const right = `tab 1 of 7 · QA ${WARN} 1`
+    // Flush with both edges: the place sits at the right margin.
+    const gap = " ".repeat(45 - stringWidth(left) - stringWidth(right))
+    expect(frame.split("\n")).toEqual([left + gap + right, "  ───────────"])
+  })
+
+  it("keeps the whole strip when it fits", () => {
+    const frame =
+      render(<Tabs active="progress" items={board} width={120} />).lastFrame() ??
+      ""
+    expect(frame).toContain("Ready to merge")
+    expect(frame).not.toContain("‹")
+    expect(frame).not.toContain("tab 1 of 7")
+  })
+
+  it("folds before it collapses", () => {
+    const iconed = [
+      { value: "alpha", label: "Alpha", count: 12, icon: "◆" },
+      { value: "bravo", label: "Bravo", count: 3, icon: "▲" },
+      { value: "charlie", label: "Charlie", icon: "●" },
+    ]
+    // Folded: 12 + 5 + 1 cells and two gaps = 22.
+    const folded =
+      render(<Tabs active="alpha" items={iconed} width={22} />).lastFrame() ?? ""
+    expect(folded).toContain(`▲ ${chip("3")}`)
+    expect(folded).not.toContain("‹")
+    const collapsed =
+      render(<Tabs active="alpha" items={iconed} width={21} />).lastFrame() ?? ""
+    expect(collapsed.split("\n")[0]).toBe(`‹ ◆ Alpha ${chip("12")} ›`)
+  })
+
+  it("does not name the active tab's own warning twice", () => {
+    const frame =
+      render(<Tabs active="qa" items={board} width={45} />).lastFrame() ?? ""
+    const left = `‹ QA ${chip(`2 ${WARN} 1`)} ›`
+    const gap = " ".repeat(45 - stringWidth(left) - "tab 3 of 7".length)
+    expect(frame.split("\n")[0]).toBe(`${left}${gap}tab 3 of 7`)
+  })
+
+  it("keeps the rule under the label, past the arrow and the marker gutter", () => {
+    const marked = board.map((tab) => ({ ...tab, marker: "  " }))
+    const frame =
+      render(<Tabs active="review" items={marked} width={45} />).lastFrame() ??
+      ""
+    const [labels, rules] = frame.split("\n")
+    expect(rules!.indexOf("─")).toBe(labels!.indexOf("Review"))
+    expect(rules!.trim()).toBe("──────")
+  })
+
+  it("lets the word tab go before a warning", () => {
+    expect(
+      collapsedTrailOf(1, 7, [{ label: "QA", warning: 1 }], 19, "!"),
+    ).toEqual({
+      position: "tab 1 of 7",
+      named: [{ label: "QA", warning: 1 }],
+      unnamed: 0,
+    })
+    expect(
+      collapsedTrailOf(1, 7, [{ label: "QA", warning: 1 }], 18, "!"),
+    ).toEqual({
+      position: "1 of 7",
+      named: [{ label: "QA", warning: 1 }],
+      unnamed: 0,
+    })
+  })
+
+  it("counts the warning tabs it has no room to name", () => {
+    const warnings = [
+      { label: "QA", warning: 1 },
+      { label: "Blocked", warning: 3 },
+    ]
+    expect(collapsedTrailOf(1, 7, warnings, 26, "!")).toEqual({
+      position: "tab 1 of 7",
+      named: [warnings[0]],
+      unnamed: 1,
+    })
+    expect(collapsedTrailOf(1, 7, warnings, 17, "!")).toEqual({
+      position: "1 of 7",
+      named: [],
+      unnamed: 2,
+    })
+  })
+
+  it("drops the place last, and never wraps", () => {
+    expect(collapsedTrailOf(1, 7, [], 6, "!").position).toBe("1 of 7")
+    expect(collapsedTrailOf(1, 7, [], 5, "!").position).toBe("")
+    const frame =
+      render(<Tabs active="progress" items={board} width={12} />).lastFrame() ??
+      ""
+    expect(frame.split("\n")).toHaveLength(2)
+    expect(frame.split("\n")[0]).toMatch(/^‹ In.*… .* ›$/)
   })
 })

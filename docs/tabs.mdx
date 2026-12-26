@@ -16,7 +16,7 @@ import type { TabItem } from "@kud/ink-ui"
 | -------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `active` | `T`            | Active tab value                                                                                                                                                                   |
 | `items`  | `TabItem<T>[]` | Tabs to render                                                                                                                                                                     |
-| `width`  | `number`       | Available width; defaults to the terminal's columns, and never folds when that is unknown. When the full strip does not fit, inactive icon tabs fold to `icon` plus the count chip |
+| `width`  | `number`       | Available width; defaults to the terminal's columns, and never folds when that is unknown. When the full strip does not fit, inactive icon tabs fold to `icon` plus the count chip; when it still does not fit, the strip collapses to the active tab |
 
 ### `TabItem<T>` shape
 
@@ -91,3 +91,16 @@ A divider (`│`) appears between "Off board" and "My PRs" because the group cha
 ```
 
 An `icon` is part of the label, not a second marker: it renders one space before the label in the label's own style, and the active underline spans icon, space and label together. The `marker` gutter is untouched, so a pulse appearing beside an icon moves nothing.
+
+### Collapsed, when the strip cannot fit
+
+```
+‹ In progress (2) ›      tab 1 of 7 · QA ⚠ 1
+  ───────────
+```
+
+A strip that does not fit its `width` even folded, or that has no icon to fold to, stops showing every tab. The active tab stays whole between `‹ ›` (the bar is a ring, so both arrows always lead somewhere), the right edge says where it sits, and every other tab with a `warning` is named beside it, in strip order.
+
+What gives way, in this order: the word `tab` (`1 of 7`); then the warning tabs, counted from the last instead of named (`+2 ⚠`, or `⚠ 2 tabs` when none is named); then the place; then the label, cut with `…`. The place is never `1/7`: a slash is what a count chip uses for a sample. A `marker` on a hidden tab is not carried: it is news about a tab on screen.
+
+It is measured, like the fold: no breakpoint, and never on an unknown width. A wide terminal draws exactly what it drew before.
