@@ -1,0 +1,98 @@
+---
+title: 🪜 Timeline
+description: The steps of a command that runs once, on one rail, with questions and plain output in a pipe.
+---
+
+`createTimeline` draws the steps of a command that runs once and exits: a release, a commit, an install. Finished lines stay in the scrollback, one live line shows the current step, and a question waits for a yes.
+
+It has its own entry point and is not a React component. In a pipe or in CI it prints plain lines and never loads Ink or React.
+
+```ts
+import { createTimeline } from "@kud/ink-ui/timeline"
+```
+
+![A release on the timeline](../assets/screenshots/timeline.png)
+
+The rules it follows are the [timeline contract](https://github.com/kud/shui/blob/main/docs/timeline.mdx), shared with shui, so a shell script and a Node command look the same.
+
+## 💡 Example
+
+```ts
+const timeline = createTimeline({
+  title: "Release 1.4.0",
+  steps: ["Check", "Build", "Publish"],
+})
+
+try {
+  await timeline.step("Check", runTests, {
+    detail: (result) => `${result.count} tests`,
+  })
+  await timeline.step("Build", ({ signal }) => build({ signal }))
+
+  if (await timeline.confirm("Publish 1.4.0?")) {
+    await timeline.step("Publish", publish)
+    await timeline.end("done", "1.4.0 is published.")
+  } else {
+    const state = timeline.signal.aborted ? "stopped" : "skipped"
+    await timeline.end(state, "Nothing was published.")
+  }
+} catch {
+  process.exitCode = 1
+  await timeline.end("stopped", "Nothing was published.")
+}
+```
+
+`npm run demo:timeline` runs one on invented data.
+
+## 🔧 Options
+
+| Option   | Type       | Default           | Description                                                  |
+| -------- | ---------- | ----------------- | ------------------------------------------------------------ |
+| `title`  | `string`   | —                 | What this run is                                             |
+| `steps`  | `string[]` | `[]`              | The steps to come, as `label` or `id:Label`; the ones that never ran show as `not run` |
+| `theme`  | `Theme`    | from the terminal | A theme from `createTheme`, exported here too                |
+| `stdin`  | stream     | `process.stdin`   | Where answers come from                                      |
+| `stdout` | stream     | `process.stdout`  | Where the rail is drawn                                      |
+
+## 🪜 Methods
+
+| Method                            | What it does                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `step(label, run, options?)`      | Runs one step and returns its result. If it throws, the step shows as `stopped` and throws again |
+| `plan(steps)`                     | Replaces the steps still to come; an empty list clears them                                      |
+| `note(text)`                      | Puts text on the rail, with no state                                                             |
+| `raw(text)`                       | Prints another program's output, untouched                                                       |
+| `confirm(question, { default? })` | `true` only for a yes                                                                            |
+| `secret(label, { id? })`          | Reads one hidden line; `undefined` when there is no answer. `id` hides that step while asking     |
+| `end(state, text)`                | Closes the rail with `done`, `stopped` or `skipped`                                              |
+| `interactive`                     | Whether a question can be asked                                                                  |
+| `signal`                          | Aborted by Ctrl-C; each step receives it too                                                     |
+
+### Step options
+
+| Option     | Description                                                                         |
+| ---------- | ----------------------------------------------------------------------------------- |
+| `id`       | Matches an `id:Label` entry in `steps`, whatever this step's own label says         |
+| `detail`   | A short fact beside the label once done, as text or worked out from the result      |
+| `trace`    | `false` leaves no line when the step succeeds. A failure always shows               |
+| `terminal` | `true` when the step needs the keyboard or the screen, such as a signing passphrase |
+
+Capture the output of a program you run inside a step, and print it with `raw`. A program that writes straight to the terminal needs `terminal: true`, or the live line and its output overwrite each other.
+
+## ❓ Questions
+
+![A question waiting for an answer](../assets/screenshots/timeline-question.png)
+
+Enter means no, shown as `(y/N)`. Pass `{ default: true }` when yes is the safe answer, shown as `(Y/n)`. Keys typed before the question appears never answer it.
+
+Ctrl-C, a closed input, a pipe and CI are all a no, whatever the default.
+
+## 🛑 Failure and Ctrl-C
+
+![A step that failed](../assets/screenshots/timeline-failed.png)
+
+The first Ctrl-C stops the current step and aborts `signal`, so your code can clean up and write the ending; `end` then sets the exit code to 130. A second Ctrl-C quits at once. For any other failure the exit code is yours to set.
+
+## 📏 Narrow windows
+
+![The same failure in forty columns](../assets/screenshots/timeline-narrow.png)

@@ -1,0 +1,82 @@
+---
+title: 🧱 Layout
+description: Panel, Card, Columns, Divider and Spacer, for arranging the inside of a screen.
+---
+
+Building blocks for the body of a screen. For the frame around it, see [Page](/projects/ink-ui/docs/page).
+
+```tsx
+import { Panel, Card, Columns, Divider, Spacer } from "@kud/ink-ui"
+```
+
+## 🔲 Panel
+
+A bordered pane. When focused, its border brightens and its title gains a `●`.
+
+| Prop       | Type        | Default       | Description                           |
+| ---------- | ----------- | ------------- | ------------------------------------- |
+| `children` | `ReactNode` | —             | Content                               |
+| `title`    | `string`    | —             | Bold title row                        |
+| `focused`  | `boolean`   | `false`       | Draws the focused state               |
+| `color`    | `string`    | `colors.info` | Border and title colour when focused  |
+| `width`, `height`, `flexGrow` | `number` | — | Passed to the Ink box               |
+
+## 🧮 Columns
+
+Lays its children side by side. `gap` is the space between them, `1` by default.
+
+```tsx
+<Columns>
+  <Panel title="Jobs" focused flexGrow={1}>
+    <Text>build</Text>
+  </Panel>
+  <Panel title="Logs" flexGrow={2}>
+    <Text>compiling…</Text>
+  </Panel>
+</Columns>
+```
+
+## 🃏 Card
+
+One item with a state, always six rows tall (`CARD_HEIGHT`) so a grid lines up. The left edge takes the status colour.
+
+| Prop       | Type         | Default | Description                                                             |
+| ---------- | ------------ | ------- | ----------------------------------------------------------------------- |
+| `title`    | `string`     | —       | First row, bold                                                         |
+| `status`   | `CardStatus` | —       | `{ glyph, word, color? }`, right of the title; `color` defaults to `colors.muted` |
+| `width`    | `number`     | —       | Fixed width in columns                                                  |
+| `body`     | `string`     | —       | Third row                                                               |
+| `footnote` | `string`     | —       | Last row, left                                                          |
+| `meta`     | `string`     | —       | Last row, right, muted                                                  |
+| `selected` | `boolean`    | `false` | Heavy border                                                            |
+| `focused`  | `boolean`    | `true`  | When selected: accent border if `true`, `secondary` if `false`          |
+
+```tsx
+<Card
+  title="api"
+  status={{ glyph: "✗", word: "outage", color: colors.error }}
+  body="Timeouts in eu-west"
+  meta="3m"
+  width={36}
+  selected
+/>
+```
+
+## ➖ Divider
+
+| Prop      | Type                                         | Default      | Description                    |
+| --------- | -------------------------------------------- | ------------ | ------------------------------ |
+| `label`   | `string`                                     | —            | Text set into the rule         |
+| `variant` | `"light" \| "heavy" \| "double" \| "dashed"` | `"light"`    | Line weight                    |
+| `align`   | `"left" \| "center" \| "right"`              | `"center"`   | Where the label sits           |
+| `width`   | `number`                                     | the parent's | Columns to span                |
+| `color`   | `string`                                     | `colors.dim` | Rule colour                    |
+
+## ↔️ Spacer
+
+Bare, it takes the free space and pushes its siblings apart. With `size` (a number, or a spacing token such as `"sm"`) it is a fixed gap. `axis` is `"vertical"` by default; use `"horizontal"` inside a row.
+
+```tsx
+<Divider label="Results" align="left" />
+<Spacer size="sm" />
+```

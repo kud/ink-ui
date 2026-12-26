@@ -1,0 +1,76 @@
+---
+title: 📈 Progress
+description: ProgressBar, Meter, skeleton placeholders and progress in the terminal's own tab.
+---
+
+Pick by what you know: `ProgressBar` for work heading for done, `Meter` for a measurement, skeletons before the first load, and [Spinner](/projects/ink-ui/docs/spinner) when there is nothing to measure.
+
+```tsx
+import { ProgressBar, Meter, SkeletonBar, SkeletonRows, useTerminalProgress } from "@kud/ink-ui"
+```
+
+## 📊 ProgressBar
+
+| Prop            | Type               | Default         | Description                                      |
+| --------------- | ------------------ | --------------- | ------------------------------------------------ |
+| `value`         | `number`           | `0`             | From 0 to 100                                    |
+| `width`         | `number`           | `20`            | Columns the bar spans                            |
+| `label`         | `string`           | —               | Text before the bar                              |
+| `showValue`     | `boolean`          | `false`         | Prints the percentage after the bar              |
+| `eta`           | `number \| string` | —               | Time left: seconds, or text you formatted        |
+| `indeterminate` | `boolean`          | `false`         | A moving band, when there is no known end        |
+| `animate`       | `boolean`          | `true`          | `false` holds the band still                     |
+| `color`         | `string`           | `colors.accent` | Filled part                                      |
+| `trackColor`    | `string`           | `colors.track`  | Unfilled part                                    |
+
+```tsx
+<ProgressBar label="Uploading" value={42} showValue eta={95} />
+```
+
+`formatEta(seconds)` gives the same text on its own: `42s`, `3m 05s`, `1h 02m`.
+
+## 🌡️ Meter
+
+Quiet until a threshold is reached, then it changes colour and gains `⚠` or `✗`.
+
+| Prop         | Type                                 | Default            | Description                                   |
+| ------------ | ------------------------------------ | ------------------ | --------------------------------------------- |
+| `value`      | `number`                             | —                  | The measurement, in its own units             |
+| `min`, `max` | `number`                             | `0`, `100`         | Ends of the scale                             |
+| `width`      | `number`                             | `20`               | Columns the bar spans                         |
+| `label`      | `string`                             | —                  | Text before the bar                           |
+| `warning`    | `number`                             | —                  | Warns at or above this value                  |
+| `critical`   | `number`                             | —                  | Critical at or above this value               |
+| `format`     | `((value, min, max) => string) \| false` | a percentage   | The reading after the bar; `false` hides it   |
+| `color`      | `string`                             | `colors.secondary` | Fill below the thresholds                     |
+| `trackColor` | `string`                             | `colors.track`     | Unfilled part                                 |
+
+```tsx
+<Meter label="Disk" value={410} max={500} warning={400} critical={480} format={(v, _, max) => `${v} / ${max} GB`} />
+```
+
+## 🦴 Skeletons
+
+`SkeletonRows` fills a list before its first load. `SkeletonBar` is a single bar, `width` columns wide. Both take `animate`, `true` by default.
+
+| `SkeletonRows` prop | Type       | Default      | Description                                          |
+| ------------------- | ---------- | ------------ | ---------------------------------------------------- |
+| `rows`              | `number`   | —            | How many bars                                        |
+| `widths`            | `number[]` | —            | Bar lengths from 0 to 1, used in turn                |
+| `gapEvery`          | `number`   | —            | A blank row after every so many bars                 |
+| `indent`            | `number`   | `0`          | Blank columns before each bar                        |
+| `width`             | `number`   | the parent's | The width the fractions are taken of                 |
+
+```tsx
+<SkeletonRows rows={6} widths={[0.8, 0.5, 0.65]} gapEvery={3} />
+```
+
+## 🖥️ useTerminalProgress
+
+Mirrors progress into the terminal's tab or taskbar, and clears it on exit. It does nothing where the terminal does not support it.
+
+```tsx
+useTerminalProgress({ value: 42 })
+```
+
+`state` is `"normal"` (default), `"error"`, `"warning"`, `"indeterminate"` or `"hidden"`. `isActive: false` clears the indicator.

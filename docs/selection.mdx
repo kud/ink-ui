@@ -1,0 +1,52 @@
+---
+title: ☑️ Select and toggles
+description: Pick one or many from a list, and show a two-way choice.
+---
+
+`Select` and `MultiSelect` own their keys. `Switch`, `Toggle` and `ToggleSwitch` only draw a value; you change it from your own key handler.
+
+```tsx
+import { Select, MultiSelect, Switch, Toggle, ToggleSwitch } from "@kud/ink-ui"
+import type { SelectOption, SwitchValue } from "@kud/ink-ui"
+```
+
+## 📋 Select and MultiSelect
+
+`↑` and `↓` move, wrapping at the ends, and Enter submits. In `MultiSelect`, space ticks or unticks a row.
+
+| Prop                 | Type             | Default | Description                                                             |
+| -------------------- | ---------------- | ------- | ----------------------------------------------------------------------- |
+| `options`            | `SelectOption[]` | —       | `{ label, value }` entries                                              |
+| `defaultValue`       | `T` or `T[]`     | —       | Starting row for `Select`, ticked values for `MultiSelect`              |
+| `onChange`           | function         | —       | The highlighted value for `Select`, the ticked values for `MultiSelect` |
+| `onSubmit`           | function         | —       | The same, on Enter                                                      |
+| `visibleOptionCount` | `number`         | all     | Rows shown at once; the rest scroll                                     |
+| `isDisabled`         | `boolean`        | `false` | Stops listening for keys                                                |
+
+Both also take `focusId` and `autoFocus` (see [Keyboard](/projects/ink-ui/docs/keyboard)).
+
+```tsx
+<Select
+  options={[
+    { label: "Free", value: "free" },
+    { label: "Pro", value: "pro" },
+  ]}
+  onSubmit={choosePlan}
+/>
+```
+
+## 🎚️ Switch, Toggle and ToggleSwitch
+
+| Component      | Props                                   | Draws                                             |
+| -------------- | --------------------------------------- | ------------------------------------------------- |
+| `Switch`       | `left`, `right`, `value`, `color`       | `left ●─○ right`; `value` is `"left"` or `"right"` |
+| `Toggle`       | `label`, `on`, `color`                  | `label ●` when on, `label ○` when off             |
+| `ToggleSwitch` | `on`, `label`, `onColor`, `offColor`    | A track with a knob at one end                    |
+
+`color` defaults to `colors.accent`, `onColor` to `colors.success` and `offColor` to `colors.muted`.
+
+```tsx
+<Switch left="Mine" right="Everyone" value="left" />
+<Toggle label="Drafts" on={showDrafts} />
+<ToggleSwitch label="Notifications" on={enabled} />
+```

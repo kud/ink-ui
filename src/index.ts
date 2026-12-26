@@ -5,12 +5,20 @@ export { Pill, pillWidth } from "./components/pill.js"
 export type { PillVariant, PillTone } from "./components/pill.js"
 export { Header } from "./components/header.js"
 export { Spinner } from "./components/spinner.js"
+export type { SpinnerType } from "./components/spinner.js"
 export { Table } from "./components/table.js"
 export type {
   Column,
   ColumnAlign,
   ColumnOverflow,
+  SortDirection,
+  SortState,
+  TableSelection,
 } from "./components/table.js"
+export { useTable } from "./components/use-table.js"
+export { statusColumn } from "./components/table-status.js"
+export type { TableStatus } from "./components/table-status.js"
+export { sortRows } from "./components/table-sort.js"
 export { FooterHints, tailHints } from "./components/footer-hints.js"
 export type { Hint } from "./components/footer-hints.js"
 export { Page, PAGE_CHROME } from "./components/page.js"
@@ -32,7 +40,12 @@ export { ConfirmInput } from "./components/confirm-input.js"
 export { UnorderedList } from "./components/unordered-list.js"
 export { OrderedList } from "./components/ordered-list.js"
 export { ScrollView } from "./components/scroll-view.js"
-export type { StyledLine, Span } from "./components/scroll-view.js"
+export type {
+  StyledLine,
+  Span,
+  ScrollPosition,
+  ScrollViewHandle,
+} from "./components/scroll-view.js"
 export { Tabs } from "./components/tabs.js"
 export type { TabItem } from "./components/tabs.js"
 export { useTabs } from "./components/use-tabs.js"
@@ -41,6 +54,24 @@ export type { PaletteItem, PaletteMessage } from "./components/command-palette.j
 export { fuzzyFilter } from "./components/fuzzy-filter.js"
 export { useListCursor } from "./components/use-list-cursor.js"
 export { useAppKeys } from "./components/use-app-keys.js"
+export {
+  FocusScope,
+  FocusItem,
+  useFocusable,
+  useFocusManager,
+} from "./components/focus.js"
+export type {
+  Focusable,
+  FocusManager,
+  UseFocusableOptions,
+} from "./components/focus.js"
+export { FocusRing, focusRingStyle } from "./components/focus-ring.js"
+export type { FocusRingStyle } from "./components/focus-ring.js"
+export { LayerHost, Layer, useLayer, backdropStyle } from "./components/layers.js"
+export type { LayerKind, LayerProps, LayerState, BackdropStyle } from "./components/layers.js"
+export { KeyHelpProvider, useKeyBindings } from "./components/key-bindings.js"
+export type { KeyBinding, KeyGroup } from "./components/key-bindings.js"
+export { KeyHelp, KeyLegend } from "./components/key-help.js"
 export { useFilterMode } from "./components/use-filter-mode.js"
 export { FilterBar } from "./components/filter-bar.js"
 export { Switch } from "./components/switch.js"
@@ -48,7 +79,21 @@ export type { SwitchValue } from "./components/switch.js"
 export { Toggle } from "./components/toggle.js"
 export { ToggleSwitch } from "./components/toggle-switch.js"
 export { UpdateBanner } from "./components/update-banner.js"
-export { ProgressBar } from "./components/progress-bar.js"
+export { ProgressBar, formatEta } from "./components/progress-bar.js"
+export { Meter } from "./components/meter.js"
+export type { MeterLevel } from "./components/meter.js"
+export { Link, hyperlink, supportsHyperlinks } from "./components/link.js"
+export { Divider, Spacer } from "./components/divider.js"
+export type { DividerVariant, DividerAlign } from "./components/divider.js"
+export {
+  useTerminalProgress,
+  terminalProgressSequence,
+  terminalProgressSupported,
+} from "./components/use-terminal-progress.js"
+export type {
+  TerminalProgress,
+  TerminalProgressState,
+} from "./components/use-terminal-progress.js"
 export { SkeletonBar, SkeletonRows } from "./components/skeleton.js"
 export { StatusMessage } from "./components/status-message.js"
 export { Alert } from "./components/alert.js"
@@ -60,8 +105,34 @@ export { notify } from "./notify.js"
 export type { NotifyOptions } from "./notify.js"
 export { colors, softColors, tonalColors, tonalStrongColors, spacing, palette, priorityColors } from "./tokens.js"
 export type { Color, SoftColor, Spacing, Palette, PriorityColor } from "./tokens.js"
-export { Help } from "./components/help.js"
-export type { HelpProps } from "./components/help.js"
+export { ThemeProvider, useTheme } from "./theme/theme-provider.js"
+export type { ThemeProviderProps } from "./theme/theme-provider.js"
+export { createTheme, validateTheme, paint, THEME_NAMES, COLOR_ROLES } from "./theme/theme.js"
+export type {
+  Theme,
+  ThemeName,
+  ThemePolicy,
+  ThemeColor,
+  ThemeState,
+  ColorRole,
+  CreateThemeOptions,
+} from "./theme/theme.js"
+export {
+  probeTerminal,
+  detectEnvironment,
+  detectTheme,
+  parseProbeReplies,
+  PROBE_QUERY,
+} from "./theme/terminal.js"
+export type {
+  TerminalCapabilities,
+  TerminalBackground,
+  ColorLevel,
+  ProbeOptions,
+  ProbeReplies,
+} from "./theme/terminal.js"
+export { glyphSets } from "./theme/glyph-set.js"
+export type { GlyphSet, GlyphSetName } from "./theme/glyph-set.js"
 export { renderHelp } from "./components/render-help.js"
 export type { RenderHelpOptions } from "./components/render-help.js"
 export { helpFromCommander } from "./components/help-from-commander.js"

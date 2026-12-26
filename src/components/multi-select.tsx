@@ -3,7 +3,8 @@
 import React, { useState } from "react"
 import { Box, Text, useInput } from "ink"
 import { SelectableRow } from "./selectable-row.js"
-import { colors } from "../tokens.js"
+import { useTheme } from "../theme/theme-provider.js"
+import { useFocusable } from "./focus.js"
 import type { SelectOption } from "./select.js"
 
 type MultiSelectProps<T extends string> = {
@@ -15,6 +16,10 @@ type MultiSelectProps<T extends string> = {
   defaultValue?: T[]
   isDisabled?: boolean
   visibleOptionCount?: number
+  /** Id for `useFocusManager().focus(id)` when inside a `FocusScope`. */
+  focusId?: string
+  /** Take focus first when inside a `FocusScope`. */
+  autoFocus?: boolean
 }
 
 const windowStart = (cursor: number, total: number, count: number): number => {
@@ -32,7 +37,10 @@ export const MultiSelect = <T extends string>({
   defaultValue = [],
   isDisabled = false,
   visibleOptionCount,
+  focusId,
+  autoFocus,
 }: MultiSelectProps<T>) => {
+  const { isFocused } = useFocusable({ id: focusId, disabled: isDisabled, autoFocus })
   const [cursor, setCursor] = useState(0)
   const [selected, setSelected] = useState<Set<T>>(new Set(defaultValue))
 
@@ -51,9 +59,11 @@ export const MultiSelect = <T extends string>({
       }
       if (key.return) onSubmit?.([...selected])
     },
-    { isActive: !isDisabled && options.length > 0 },
+    { isActive: isFocused && options.length > 0 },
   )
 
+  const theme = useTheme()
+  const colors = theme.colors
   const count = visibleOptionCount ?? options.length
   const start = windowStart(cursor, options.length, count)
   const visible = options.slice(start, start + count)
@@ -68,12 +78,12 @@ export const MultiSelect = <T extends string>({
             <Text bold={active} color={active ? colors.info : undefined}>
               {option.label}
             </Text>
-            {on ? <Text color={colors.success}>{" ✓"}</Text> : null}
+            {on ? <Text color={colors.success}>{` ${theme.glyphs.success}`}</Text> : null}
           </SelectableRow>
         )
       })}
       {options.length > count && (
-        <Text dimColor>{`  … ${options.length} total`}</Text>
+        <Text dimColor>{`  ${theme.glyphs.ellipsis} ${options.length} total`}</Text>
       )}
     </Box>
   )

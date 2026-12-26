@@ -13,15 +13,17 @@
 
 ## Features
 
-- **27 ready-made components**, pre-styled and ready to drop in:
-  - **Inputs** — `TextInput`, `EmailInput` (domain completion), `PasswordInput` (masked), `ConfirmInput`
-  - **Lists** — `UnorderedList`, `OrderedList` (both nestable), `Table`
+- **Ready-made components**, pre-styled and ready to drop in:
+  - **Inputs** — `TextInput`, `EmailInput` (domain completion), `PasswordInput` (secure input by default, or masked), `ConfirmInput`
+  - **Lists** — `UnorderedList`, `OrderedList` (both nestable), `Table` (sortable, selectable, virtualised to ten thousand rows with `useTable`, plus a `statusColumn` helper)
   - **Selection & navigation** — `Select`, `MultiSelect`, `Tabs`, `Switch`, `Toggle`, `SelectableRow`
-  - **Status & feedback** — `Spinner`, `ProgressBar`, `SkeletonBar`, `SkeletonRows`, `StatusMessage`, `Alert`, `Badge`, `Toast`
-  - **Layout & chrome** — `Banner`, `Header`, `Panel` (bordered pane, optional focus state), `Card` (six-line status card), `Columns`, `FooterHints`, `KeyValue`, `LoadingScreen`, `ScrollView`, `Help` (the shared `--help` layout, also as `renderHelp()` and a commander adapter)
-- **Behaviour hooks** — `useTabs` and `useListCursor` own the keyboard state that every consumer used to hand-roll, so Tab/Shift+Tab and arrow/vim navigation behave the same everywhere
+  - **Status & feedback** — `Spinner`, `ProgressBar`, `Meter`, `SkeletonBar`, `SkeletonRows`, `StatusMessage`, `Alert`, `Badge`, `Toast`
+  - **Layout & chrome** — `Banner`, `Header`, `Panel` (bordered pane, optional focus state), `Card` (six-line status card), `Columns`, `FooterHints`, `KeyValue`, `LoadingScreen`, `ScrollView`, `Divider`, `Link`
+  - **Focus & layers** — `FocusScope`, `FocusRing`, `LayerHost`, `Layer` (modal, overlay, popover), `KeyHelp` (footer and `?` legend)
+- **Behaviour hooks** — `useTabs`, `useListCursor` and `useTable` own the keyboard state that every consumer used to hand-roll, so Tab/Shift+Tab and arrow/vim navigation behave the same everywhere
 - **Full [@inkjs/ui](https://github.com/vadimdemedes/ink-ui) parity** — every upstream component has an equivalent, plus a dozen more the design system adds on top
 - **Colourblind-safe by design** — state is signalled by shape, case, and glyph, never colour alone
+- **Themed to the terminal** — `probeTerminal()` and one `ThemeProvider` pick colour depth, light or dark, motion and an ASCII fallback, honouring `NO_COLOR` and reduced motion everywhere
 - **Design tokens included** — a shared colour palette (`colors`) and spacing scale (`spacing`) to keep every screen consistent
 - **Full TypeScript support** — ships compiled output with `.d.ts` declarations for every component and token type
 - **ESM only, zero config** — no runtime bundling step; just import and render
@@ -112,25 +114,149 @@ const Inbox = ({ rows }) => {
 
 Both take `{ isActive }` so a screen with several focus regions can gate them, and `useListCursor` takes `{ wrap }` for genuinely circular lists. `useTabs` wraps by default because a tab bar is a ring; `useListCursor` clamps because a list has ends.
 
-`--help` uses one shared layout across every CLI. `renderHelp()` prints it as a string — colour on a TTY, bold only under `NO_COLOR`, plain when piped — and `helpFromCommander()` maps a commander program onto it; `<Help>` draws the same lines inside an Ink app:
+### Password input
 
-```ts
-import { Command } from "commander"
-import { helpFromCommander, renderHelp } from "@kud/ink-ui"
+`PasswordInput` reads a secret in one of two ways, and you choose the trade-off:
 
-const program = new Command("deploy").version("2.4.0").description("Ship a build")
-program.configureHelp({
-  formatHelp: (cmd, helper) =>
-    renderHelp({
-      ...helpFromCommander(cmd, helper),
-      examples: [{ comment: "Deploy to staging", command: "deploy staging" }],
-    }),
-})
+| Mode | What you see | The terminal's secure-input lock |
+| --- | --- | --- |
+| `secure` (default) | A dim `(typing hidden)` hint, nothing as you type, like `sudo` | Engages (echo off, canonical mode) |
+| `secure={false}` | A `*` per character | Never (the terminal is in raw mode) |
+
+Secure mode is what lets iTerm2's "engage at password prompts" (and any
+terminal that watches for the same state) lock keyboard input to the prompt.
+It reads the whole line at once, so `onChange` fires once, on Enter, and
+`esc` or the arrow keys are part of the line rather than keys. It needs the
+terminal out of raw mode: stand down every other `useInput` (`useAppKeys`, a
+`FocusScope`, your own hotkeys) while it is focused. When something still
+holds raw mode, or stdin is not a terminal, or `stty` is unavailable, it falls
+back to the masked field on its own.
+
+In secure mode `placeholder` replaces the `(typing hidden)` hint and stays dim, and `mask` is
+unused. Nothing is added after submit: the outcome is yours to show.
+
+The terminal is always put back: the settings saved by `stty -g` are restored
+when the field unmounts or loses focus, on Ctrl-C, SIGTERM and SIGHUP, and on
+process exit.
+
+```tsx
+<PasswordInput placeholder="Password" onSubmit={login} />
+<PasswordInput secure={false} placeholder="Password" onSubmit={login} />
 ```
 
-`commander` is an optional peer dependency, needed only for the adapter. The byte contract, shared with the zsh renderer, is in [`src/components/help.golden`](src/components/help.golden/README.md).
+### Theme and terminal capabilities
 
-All components accept only the props they need — no theme provider or context required. Design tokens are plain objects:
+One answer for what the terminal can display, read by every component. Probe the terminal **before** Ink's `render()` — Ink takes stdin over as it mounts — then wrap the app in one `ThemeProvider`:
+
+```tsx
+import React from "react"
+import { render } from "ink"
+import { ThemeProvider, probeTerminal } from "@kud/ink-ui"
+
+const capabilities = await probeTerminal() // ~200 ms at most, never throws
+
+render(
+  <ThemeProvider capabilities={capabilities}>
+    <App />
+  </ThemeProvider>,
+)
+```
+
+`probeTerminal()` reads the environment first (TTY, `CI`, `NO_COLOR`, `FORCE_COLOR`, `COLORTERM`, `TERM_PROGRAM`/`_VERSION`, `TERM`, the locale), then — on an interactive terminal outside tmux and CI — sends one batch of queries ending with DA1 (XTVERSION, DECRQM 2026, OSC 11). It returns the colour level, a light or dark background, synchronized output, kitty graphics and hyperlink support. No answer means unsupported.
+
+The provider picks the theme: `default` at the terminal's depth (truecolour, 256 or 16 colours), light or dark from the reported background; `plain` whenever there is no colour. Pass `name="minimal"` for the 16 ANSI colours only, or `background="light"` to override. Every colour derives from `@kud/glyphs`' `colors.json`. Components read the same policy — colour, motion, static output, screen reader, and an `ascii` glyph set on a locale that is not UTF-8 — through `useTheme()`:
+
+```tsx
+const theme = useTheme()
+theme.colors.accent // "#FF8C00", "ansi256(208)", "yellow" or undefined
+theme.glyphs.success // "✓", or "+" in ASCII
+theme.policy.motion // false for NO_MOTION, a pipe, a screen reader
+```
+
+Without a provider, components draw exactly as before and still honour `NO_COLOR`, `NO_MOTION` / `REDUCE_MOTION`, piped output and `INK_SCREEN_READER`.
+
+| Dark terminal | Light terminal |
+| --- | --- |
+| ![default theme on a dark terminal](assets/screenshots/theme-dark.png) | ![default theme on a light terminal](assets/screenshots/theme-light.png) |
+
+`minimal`, `plain` and the `ascii` glyphs: [assets/screenshots/theme-levels.png](assets/screenshots/theme-levels.png).
+
+### Focus
+
+A screen with several things that listen for keys wraps them in one `FocusScope`. It binds Tab / Shift+Tab, skips anything disabled, and lets only the focused component hear keys. A nested `FocusScope trap` keeps Tab inside a dialog and gives focus back when it closes. `FocusRing` draws a stop: the pointer, a bold label and a heavy border, with the accent as reinforcement only.
+
+```tsx
+<FocusScope>
+  <FocusRing label="Name">
+    <TextInput />
+  </FocusRing>
+  <FocusRing label="Plan">
+    <Select options={plans} />
+  </FocusRing>
+  {confirming && (
+    <FocusScope trap>
+      <ConfirmInput onConfirm={remove} onCancel={close} />
+    </FocusScope>
+  )}
+</FocusScope>
+```
+
+`useFocusManager()` moves focus from code (`focus(id)`, `focusNext()`, `blur()`), and `useFocusable()` lets your own component join. Outside a scope, every component behaves exactly as before.
+
+![focus traversal and trapping](assets/screenshots/focus.png)
+
+Without colour and with the `ascii` glyphs: [assets/screenshots/focus-levels.png](assets/screenshots/focus-levels.png).
+
+### Layers and key help
+
+One `LayerHost` at the root draws the main tree and every open `Layer` above it. A layer is open while it is mounted: a `modal` is centred over a backdrop, an `overlay` takes the whole frame, a `popover` sits at an offset. Tab is trapped in the topmost layer and focus returns when it closes; `esc` / `⌫` close the topmost one, and `useAppKeys` stands down until none is open.
+
+```tsx
+<LayerHost>
+  <App />
+</LayerHost>
+
+// inside App
+useKeyBindings([{ key: "d", label: "delete" }], { group: "List" })
+const { isTop } = useLayer()
+useInput((input) => input === "d" && setConfirming(true), { isActive: isTop })
+
+<KeyHelp />
+{confirming && (
+  <Layer title="Delete SHOP-318?" onClose={() => setConfirming(false)}>
+    <ConfirmBody />
+  </Layer>
+)}
+```
+
+`useKeyBindings` declares the keys a screen or layer answers to; `KeyHelp` draws them as the footer and opens the grouped legend on `?`.
+
+![a modal over its backdrop](assets/screenshots/layers.png)
+
+The legend, at the root and over a dialog: [assets/screenshots/layers-keyhelp.png](assets/screenshots/layers-keyhelp.png). A popover and an overlay: [assets/screenshots/layers-kinds.png](assets/screenshots/layers-kinds.png). Without colour and with the `ascii` glyphs: [assets/screenshots/layers-levels.png](assets/screenshots/layers-levels.png).
+
+### Timeline
+
+For a command that runs its steps once and exits. It has its own entry point, and in a pipe it prints plain lines without loading Ink or React.
+
+```ts
+import { createTimeline } from "@kud/ink-ui/timeline"
+
+const timeline = createTimeline({ title: "Release 1.4.0" })
+await timeline.step("Build", build, { detail: "3 files, 48 kB" })
+if (await timeline.confirm("Publish 1.4.0?")) {
+  await timeline.step("Publish", publish)
+  await timeline.end("done", "1.4.0 is published.")
+} else await timeline.end("skipped", "Nothing was published.")
+```
+
+![a release on the timeline](assets/screenshots/timeline.png)
+
+Waiting for an answer: [assets/screenshots/timeline-question.png](assets/screenshots/timeline-question.png). A failure: [assets/screenshots/timeline-failed.png](assets/screenshots/timeline-failed.png), and in forty columns: [assets/screenshots/timeline-narrow.png](assets/screenshots/timeline-narrow.png). These come from `scripts/shots.yml` and `scripts/shots-narrow.yml`; `npm run demo:timeline` runs the same example.
+
+### Colour constants
+
+The dark-palette constants remain plain objects for code that predates themes:
 
 ```ts
 import { colors, spacing } from "@kud/ink-ui"

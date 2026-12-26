@@ -3,10 +3,10 @@ title: 👉 SelectableRow
 description: Cursor-aware row primitive for interactive lists.
 ---
 
-`<SelectableRow>` renders a row with an active cursor marker. It is intentionally stateless: keep cursor state in your own `useInput` handler and pass `active` to the selected row.
+`<SelectableRow>` renders a row with an active cursor marker. It is intentionally stateless: take the cursor from [`useListCursor`](/projects/ink-ui/docs/keyboard) and pass `active` to the selected row. Text content turns bold on the active row.
 
 ```tsx
-import { SelectableRow } from "@kud/ink-ui";
+import { SelectableRow, useListCursor } from "@kud/ink-ui";
 ```
 
 ## 🔧 Props
@@ -15,10 +15,16 @@ import { SelectableRow } from "@kud/ink-ui";
 | ---------- | ----------------- | ------- | ---------------------------- |
 | `children` | `React.ReactNode` | —       | Row content                  |
 | `active`   | `boolean`         | `false` | Whether the row is selected  |
-| `marker`   | `string`          | `"❯"`   | Cursor marker for active row |
+| `marker`   | `string`          | `"❯"`   | Cursor marker for active row; `>` with the ASCII glyph set |
 
 ## 💡 Examples
 
 ```tsx
-<SelectableRow active>Review PR #42</SelectableRow>
+const { cursor } = useListCursor(rows.length)
+
+return rows.map((row, i) => (
+  <SelectableRow key={row} active={i === cursor}>
+    {row}
+  </SelectableRow>
+))
 ```

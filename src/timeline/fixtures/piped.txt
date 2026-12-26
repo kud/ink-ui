@@ -1,0 +1,9 @@
+┌  Release 1.4.0
+│
+✓  done       Check · 212 tests
+│
+✓  done       Build · 4s
+│
+-  not run    Publish
+│
+-  not run    Nothing was published. Re-run with --yes.

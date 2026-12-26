@@ -1,6 +1,6 @@
 {
   "name": "@kud/ink-ui",
-  "version": "0.45.0",
+  "version": "0.50.1",
   "description": "React component library for Ink CLIs",
   "type": "module",
   "main": "dist/index.js",
@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./timeline": {
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.js"
     }
   },
   "files": [
@@ -22,8 +26,12 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "demo": "tsx src/demo/index.tsx",
+    "demo:timeline": "tsx src/demo/timeline.ts",
+    "sync:timeline": "node scripts/sync-timeline-fixtures.mjs",
+    "sync:spec": "node scripts/sync-spec.mjs",
     "typecheck": "tsc --noEmit",
     "check:agents": "node scripts/check-agents-md.mjs",
+    "check:spec": "node scripts/check-spec-first.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -38,23 +46,24 @@
     }
   },
   "dependencies": {
-    "@kud/glyphs": "0.6.0",
+    "@kud/glyphs": "0.7.0",
     "cli-spinners": "3.4.0",
     "figures": "6.1.0",
-    "string-width": "8.2.2"
+    "string-width": "9.0.0"
   },
   "devDependencies": {
-    "@types/node": "22.20.1",
-    "@types/react": "19.2.17",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@xterm/headless": "6.0.0",
     "commander": "15.1.0",
-    "ink": "7.1.0",
+    "ink": "8.0.0",
     "ink-testing-library": "4.0.0",
-    "react": "19.2.7",
-    "react-devtools-core": "7.0.1",
-    "tsup": "8.5.1",
-    "tsx": "4.23.1",
-    "typescript": "5.9.3",
-    "vitest": "4.1.10"
+    "react": "19.3.1",
+    "react-devtools-core": "8.0.1",
+    "tsup": "9.0.0",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   },
   "keywords": [
     "ink",

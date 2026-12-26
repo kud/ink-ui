@@ -3,6 +3,100 @@
 All notable changes to this project are documented here.
 
 ---
+## 0.50.1 — 2026-12-20
+
+### Fixed
+
+- **Black ink on a fill is true black whatever the terminal theme.** Wherever 256 colours or more are drawn, `Pill`, `ToggleSwitch`'s knob and `UpdateBanner`'s letter ink with the colour cube's fixed index 16 instead of the named `black`, which is palette slot 0 and repainted by themes (Catppuccin Mocha's is `#45475A`, 2.9:1 on the error pill). White ink takes 231 the same way. Sixteen colours keep the names. Checked against `kud/cli-design-system` v0.4.1.
+
+---
+## 0.50.0 — 2026-12-20
+
+### Changed
+
+- **Every grey reaches WCAG AA contrast (4.5:1) on a dark terminal.** `colors.secondary` is now `#BCBCBC` (256-colour 250), `colors.muted` and `colors.pending` `#9E9E9E` (247) and `colors.dim` `#8A8A8A` (245), read from `@kud/glyphs` 0.7.0. `muted` no longer stands for what `dimColor` measures: it is a fixed grey a theme cannot repaint.
+- **Solid `Pill` labels are black on every fill.** The error, muted and group pills drop white ink, which read at 2.4 to 3.2:1, for black at 6.7 to 8.7:1. Checked against `kud/cli-design-system` v0.4.0.
+
+---
+
+## 0.49.1 — 2026-12-20
+
+### Fixed
+
+- **White `Pill` labels stay white under any terminal theme.** The error, muted and group pills now use 256-colour index 231 instead of ANSI 15, which themes such as Catppuccin Mocha repaint as grey; sixteen-colour terminals keep bright white. Checked against `kud/cli-design-system` v0.2.0. ([fa8a5a3](https://github.com/kud/ink-ui/commit/fa8a5a3))
+
+---
+
+## 0.49.0 — 2026-12-19
+
+### Changed
+
+- **`Pill` ink is brighter on dark fills.** The error, muted and group pills now use bright white (ANSI 15) instead of ANSI 7, which read as dimmed on the fill. ([cc89edc](https://github.com/kud/ink-ui/commit/cc89edc))
+
+### Highlights
+
+- **`Pill` is checked against the CLI design system.** Each Pill case from `kud/cli-design-system` v0.1.0 is rendered and compared with its expected plain and styled output; `npm run sync:spec` refreshes the copy. ([cc89edc](https://github.com/kud/ink-ui/commit/cc89edc))
+
+<details>
+<summary>Internal (1 commit)</summary>
+
+- Moved the toolchain to TypeScript 6, Vitest 5, tsup 9, string-width 9 and @types/node 26. ([42f849d](https://github.com/kud/ink-ui/commit/42f849d7e19844c1a0a7365b0fd3b7a810a59c03))
+
+</details>
+
+---
+
+
+## 0.48.0 — 2026-12-16
+
+### Changed
+
+- **Node 22 or later is required.** Ink 7 and 8 already needed it, so `engines` now says so. ([9e17036](https://github.com/kud/ink-ui/commit/9e1703619437b4e237b568879ca03aef97005033))
+
+### Highlights
+
+- **A timeline for commands that run once and exit.** `createTimeline`, from `@kud/ink-ui/timeline`, draws steps, notes, yes or no questions and the ending on one rail. ([9e17036](https://github.com/kud/ink-ui/commit/9e1703619437b4e237b568879ca03aef97005033))
+- **The same words in a pipe.** Piped or in CI, the timeline prints plain lines and loads neither Ink nor React. ([9e17036](https://github.com/kud/ink-ui/commit/9e1703619437b4e237b568879ca03aef97005033))
+- **`ScrollView` can follow its content.** `follow` keeps it at the bottom as lines arrive, `onPositionChange` reports the position, and a `ref` scrolls to either end. ([422db5e](https://github.com/kud/ink-ui/commit/422db5e3c4db313079234da19ebab017860c9622))
+
+<details>
+<summary>Internal (4 commits)</summary>
+
+- Grouped weekly dependency updates, with TypeScript held below 6.1 until its linter supports it. ([4ba359b](https://github.com/kud/ink-ui/commit/4ba359b2467a05a157fd196412be7771d6b8060f)) ([3b102c8](https://github.com/kud/ink-ui/commit/3b102c8aca3c5150d2a821a4bfb4a7eb50f8af87)) ([9a2f54f](https://github.com/kud/ink-ui/commit/9a2f54f4a7560d67424efc967a9fd35784471d97))
+- Added the shared leak check to CI. ([9db64a4](https://github.com/kud/ink-ui/commit/9db64a402cc8a3807ca7b112966ca362ec363524))
+
+</details>
+
+---
+
+## 0.47.0 — 2026-11-24
+
+### Changed
+
+- **`PasswordInput` reads like `sudo` by default.** The new `secure` mode (on by default) turns echo off and keeps the terminal in line mode, which is what macOS terminals look for to engage Secure Keyboard Entry. Nothing typed is drawn; a dim `(typing hidden)` hint stands in the field, and `onChange` fires once, on Enter. The terminal is restored on submit, unmount, signals and exit. Where it cannot engage (no TTY, no `stty`, another `useInput` holding raw mode) it falls back to the masked field. Pass `secure={false}` to keep the per-key `*` behaviour. ([32a9bca](https://github.com/kud/ink-ui/commit/32a9bca7f93a237697e94a63996ef3b30170ceb2))
+
+### Highlights
+
+- **Layers: modals, overlays and popovers above the screen.** Mount one `LayerHost` at the root and open a `Layer` by mounting it. A `modal` is centred over a backdrop, an `overlay` takes the whole frame, a `popover` sits at an offset. Tab is trapped in the topmost layer and focus returns when it closes; `esc` / `⌫` close the topmost one, and `useAppKeys` leaves them to the host while a layer is open. `useLayer().isTop` gates a screen's own hotkeys. The backdrop veils in the `track` ground, or a dim `░` (`.` on ASCII) without colour. ([8c28e5f](https://github.com/kud/ink-ui/commit/8c28e5fa713e8093f43ddc3e1e1842f2d0ac5cd6))
+- **Key help from declared bindings.** `useKeyBindings` declares the keys a screen or layer answers to; `KeyHelp` draws them as the footer and opens a grouped legend on `?`. `KeyLegend` draws a legend on its own. ([8c28e5f](https://github.com/kud/ink-ui/commit/8c28e5fa713e8093f43ddc3e1e1842f2d0ac5cd6))
+- **Focus scopes.** `FocusScope` binds Tab / Shift+Tab across the interactive components, skips disabled stops, and with `trap` keeps focus inside a dialog and restores it on close. `FocusRing` draws a stop with the pointer, a bold label and a heavy border; `useFocusable` and `useFocusManager` join and drive it from code. The nine uncontrolled components gain optional `focusId` and `autoFocus`, and behave as before outside a scope. ([2c934b3](https://github.com/kud/ink-ui/commit/2c934b31229c6d682ce7231730f04d1c46da2718))
+- **Themes and terminal capabilities.** `probeTerminal()` before `render()`, one `ThemeProvider` at the root, and `useTheme()` in components give one policy for colour, motion and glyphs: `default`, `minimal` and `plain` themes, a light variant, and an ASCII glyph set when the locale is not UTF-8. `NO_COLOR`, `NO_MOTION` / `REDUCE_MOTION`, a pipe and `INK_SCREEN_READER` are honoured everywhere, including without a provider. ([51305bf](https://github.com/kud/ink-ui/commit/51305bf86082337cd21f24c5b3023465bf58268f))
+- **`Table` v2.** `useTable` adds sorting, row selection and virtualised rendering to ten thousand rows; `statusColumn` draws a state as glyph, word and colour, sorted by severity. ([80c19dd](https://github.com/kud/ink-ui/commit/80c19dd49e003add44da7b3f0ba56d1ac0108687))
+- **New components: `Link`, `Divider`, `Spacer`, `Meter` and `useTerminalProgress`.** `Link` draws OSC 8 hyperlinks with a `text (url)` fallback; `Divider` comes in four weights with an optional label; `Meter` shows a bounded measurement that turns to `⚠` / `✗` past its thresholds; `useTerminalProgress` mirrors progress in the terminal's tab or taskbar. `Spinner` gains `type` styles on one shared clock, and `ProgressBar` moves in eighths of a cell. ([9586fda](https://github.com/kud/ink-ui/commit/9586fda69f3e7f9b1b8d05db34625939f6207f36))
+
+### Documentation
+
+- **`AGENTS.md` covers themes, focus, layers and key help.** It says who owns `esc` while a layer is open, where to declare a dialog's keys, and why a layer's content does not see providers mounted between it and the host. ([8c28e5f](https://github.com/kud/ink-ui/commit/8c28e5fa713e8093f43ddc3e1e1842f2d0ac5cd6))
+
+<details>
+<summary>Internal (2 commits)</summary>
+
+- Upgraded the development dependency to Ink 8; the peer range stays `ink ≥ 7`. ([0c1f948](https://github.com/kud/ink-ui/commit/0c1f9483ed1183677afbeb72771e4f5da9b63bb8))
+- Moved CI and release workflows to Node `lts/*`. ([510ba71](https://github.com/kud/ink-ui/commit/510ba71db40dd6346d0e98f109be3f9fea172d58))
+
+</details>
+
+---
 
 ## 0.45.0 — 2026-11-16
 

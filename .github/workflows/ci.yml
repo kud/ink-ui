@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [20, lts/*]
+        node-version: [22, lts/*]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,5 +26,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:agents
+      - run: npm run check:spec
       - run: npm test
       - run: npm run build

@@ -1,4 +1,3 @@
-| A list or detail body before its first load lands | `SkeletonRows` in the body, `SkeletonBar` for a lone value, `count: null` on tabs — then real content, kept through every refresh |
 # Building a CLI with @kud/ink-ui
 
 The design-system manual, for an AI agent or a person writing a terminal UI
@@ -29,19 +28,74 @@ that swallows keystrokes or responds twice.
 per focus region, and gate the rest with `isDisabled` / `isActive`:
 
 `Select` · `MultiSelect` · `TextInput` · `EmailInput` · `PasswordInput` ·
-`ConfirmInput` · `ScrollView` · `UpdateBanner` · `CommandPalette`
+`ConfirmInput` · `ScrollView` · `UpdateBanner` · `CommandPalette` ·
+`LayerHost` (`esc` / `backspace` while a layer is open) · `KeyHelp` (`?`)
+
+**`PasswordInput` is the exception: by default it does not call `useInput`.**
+Its `secure` mode (the default) reads the line the way `sudo` does, with echo
+off and canonical mode on, so the terminal's own secure-input lock engages
+(iTerm2's "engage at password prompts") and nothing is drawn as you type. That
+needs the terminal out of raw mode, so **every other `useInput` — `useAppKeys`,
+a `FocusScope`, your own hotkeys — must be inactive while it is focused**; if
+one still holds raw mode it falls back to the masked field, quietly. In secure
+mode `esc` and arrow keys are part of the line, not keys: give the screen
+another way back, and expect `onChange` only once, with the whole line, on
+Enter. Ctrl-C still quits. `secure={false}` is the masked field (`*` per
+character, `useInput`, no lock) and behaves like the other inputs.
 
 **Presentational — everything else.** They take `active` / `value` / `on` and
 render. They never listen for keys, so they compose freely and you drive them
 from your own state.
 
-**The two hooks supply that state.** `useTabs(items)` and
-`useListCursor(length)` own the keyboard so you don't hand-roll it — and both
-take `{ isActive }` so a screen with several focus regions can gate them.
+**The hooks supply that state.** `useTabs(items)`,
+`useListCursor(length)` and `useTable({ data, columns })` own the keyboard so
+you don't hand-roll it — and all three take `{ isActive }` so a screen with
+several focus regions can gate them.
 `useTabs` binds Tab / Shift+Tab and ←→ alike, wrapping (a tab bar is a ring),
 and takes `{ arrows: false }` where ←→ mean something else on that screen;
 `useListCursor` clamps (a list has ends) and takes `{ wrap }` when you
 genuinely want circular.
+
+**Several uncontrolled components on one screen share a `FocusScope`.**
+Rather than threading `isDisabled` through each by hand, wrap the region in
+one `FocusScope`: it binds Tab / Shift+Tab (wrapping, skipping disabled
+stops), and every uncontrolled component above joins it and listens only
+while focused. Each takes optional `focusId` and `autoFocus`; outside a scope
+they behave exactly as before. `FocusRing` is one stop drawn from the theme —
+the pointer, a bold label and a heavy border, the accent only as
+reinforcement — and whatever it wraps inherits its focus instead of adding a
+second stop. A nested `FocusScope trap` keeps Tab inside a dialog while it is
+mounted and hands focus back when it goes. `useFocusManager` moves focus
+from code; `useFocusable` joins a component of your own. The scope binds Tab
+and nothing else: never `esc`, which stays the peel's. On a screen whose Tab
+already belongs to `useTabs`, pass `keys={false}` and drive focus from code.
+
+**What floats above a screen is a `Layer`, drawn by one `LayerHost`.**
+Mount the host once at the root, inside the providers your layers read —
+a layer's content is drawn at the host, not where its `Layer` stands — and
+open a layer by mounting it: `{confirming && <Layer title onClose>…</Layer>}`.
+`kind="modal"` (the default) is centred over a backdrop, `overlay` takes the
+host's whole frame, `popover` sits at `top` / `left` with nothing veiled. Each
+layer is a `FocusScope trap`, so Tab stays inside the topmost and focus goes
+back where it was when it closes; the host mounts the root `FocusScope` if
+there is none. While anything is open the host is the one claimant of `esc`
+and `backspace`, closing the topmost through its `onClose`, and `useAppKeys`
+stands its peel down until the stack is empty — so mount `useAppKeys` inside
+the host. A layer holding a text field passes `dismissible={false}` and closes
+from the field's `onCancel`, since `backspace` deletes there. Your own hotkeys
+gate on `useLayer().isTop`, or the screen under a dialog keeps answering.
+The backdrop veils rather than dims — Ink cannot dim a cell it does not own —
+in the `track` ground, or a dim `░` (`.` on ASCII) without colour.
+
+**Keys are declared once and drawn twice.** `useKeyBindings(bindings, {
+group })` registers what a screen answers to on the layer it sits on — so
+declare a dialog's keys from inside its content, not where its `Layer` is
+mounted — and binds nothing. `KeyHelp`, mounted once in the main tree, draws
+the topmost layer's footer bindings then the fixed tail, and `?` opens the
+grouped legend as a layer over whatever is on top; `?`, `esc` or `backspace`
+closes it. Pass it `isActive: false` while a text field has focus. Each
+layer's frame draws its own footer from the same registry, because a modal's
+backdrop covers the page footer.
 
 **Three keys belong to the app, never to a screen: `q`, `esc`, `backspace`.**
 `useAppKeys({ onBack, onQuit, atRoot, isActive })` binds them, and it is
@@ -193,7 +247,7 @@ count's width. `SkeletonBar` is the single bar they are made of, for a
 value in a detail row. A soft highlight band sweeps each bar left to right on
 one shared clock, staggered per row so the wave travels diagonally, then loops
 after a short pause — a first load with nothing on screen reads as frozen
-without motion. `animate={false}` stills them; piped output and `NO_MOTION` /
+without motion. `animate={false}` stills them; the theme's motion policy — piped output, `NO_MOTION` /
 `REDUCE_MOTION` are still automatically.
 **Once anything is known, never go back to skeletons:**
 a refresh keeps the stale rows and counts on screen and says busy in `Page`'s
@@ -224,21 +278,34 @@ between apps. `⌫` is shown, `esc` implied.
 | You need | Compose |
 | --- | --- |
 | A scrolling list of selectable rows | `useListCursor` + `SelectableRow`, one row per item |
+| A list or detail body before its first load lands | `SkeletonRows` in the body, `SkeletonBar` for a lone value, `count: null` on tabs — then real content, kept through every refresh |
 | A long scrollable text/log region | `ScrollView` with `StyledLine[]` — it owns its own scroll keys |
 | A tab bar | `useTabs` + `Tabs` — the hook holds `active`, the component renders it; a tab takes an optional `icon` before its label, and the strip folds inactive icon tabs to `icon count` when it does not fit its `width` |
 | Tabular data with aligned columns | `Table` with a `Column[]` spec — do not lay out columns by hand |
+| A table you move through, sort and pick rows from | `useTable` + `Table`, spreading `tableProps` — the hook owns ↑↓ ←→ `s` `␣` `a`, the table draws the window; give it `height` and only that many rows render, however many there are |
+| A column whose cell is a state | `statusColumn` — glyph, word and token together, sorted by severity |
 | Two or more side-by-side regions | `Columns`, and `Panel` for each region that needs a border |
 | A focusable bordered region | `Panel` with `focused` — the border brightens and the title gains a ● marker |
-| One-off prompt for a value | `TextInput` / `EmailInput` / `PasswordInput` / `ConfirmInput` |
+| One-off prompt for a value | `TextInput` / `EmailInput` / `PasswordInput` / `ConfirmInput` — a secret goes in `PasswordInput`, secure by default, with every other `useInput` stood down while it is focused |
 | Pick one / pick many from a list | `Select` / `MultiSelect` — these own their keyboard, unlike `SelectableRow` |
 | A list you can narrow by typing, then act on with hotkeys | `useFilterMode` + `FilterBar` in `Page`'s `filter` slot — see the filter under the keys contract |
+| Several fields or regions that each take keys, Tab between them | `FocusScope` around them, `FocusRing` per stop; `FocusScope trap` for a dialog over them |
+| A dialog, sheet or menu above the screen | `Layer` (`modal` · `overlay` · `popover`) under one `LayerHost`; gate the screen's own keys on `useLayer` |
+| A footer and a `?` legend from the keys screens declare | `useKeyBindings` on each screen and layer, `KeyHelp` once in the main tree; `KeyLegend` to draw a legend yourself |
 | A launcher — type, pick a row, Enter runs it | `CommandPalette`, mounted as the topmost layer with `useAppKeys` stood down; hand `fuzzyFilter` to `onQueryChange` for a fixed command tree, or derive `items` from the query yourself |
 | A persistent key-hints footer | `FooterHints` with `Hint` tuples: `[["↑↓", "move"], ["q", "quit"]]` |
 | Label/value detail rows | `KeyValue` with a shared `labelWidth` so values align |
 | A category label — `epic`, `draft` — that should read as one object | `Pill`, filled and rounded; `Badge` for the bracket form. Never for a reference the reader follows |
 | Transient feedback | `StatusMessage` (inline) · `Alert` (boxed, with title) · `Toast` (self-dismissing) |
-| A `--help` screen | `renderHelp` for a plain CLI, with `helpFromCommander` inside commander's `configureHelp`; `Help` for the same lines in an Ink tree. Never hand-format help — the layout is shared with the zsh renderer byte for byte |
+| Work heading for done | `ProgressBar` — the edge moves in eighths of a cell; `indeterminate` when there is no known end, `label`, `showValue` and `eta` around it |
+| A bounded measurement — disk, quota, a score | `Meter`, quiet `secondary` until `warning` / `critical` is crossed, then the hue *and* `⚠` / `✗` |
+| The same progress in the terminal's tab or taskbar | `useTerminalProgress({ value, state })` beside the bar — OSC 9;4 on Ink's side channel, a no-op where unsupported, cleared on unmount and exit |
+| Busy with nothing to measure | `Spinner` with `type` (`dots` · `line` · `arc` · `pulse` · `bounce`) — one shared Ink clock, a still frame when piped or under `NO_MOTION` / `REDUCE_MOTION` |
+| A command that runs its steps once and exits, with a question or two | `createTimeline` from `@kud/ink-ui/timeline`, not a component: never mount an app for it, and import nothing else from ink-ui before it, or a pipe loads Ink for nothing |
+| A URL the reader can open | `Link` — OSC 8 where the terminal draws it, `text (url)` where it cannot; never print a raw escape yourself |
+| A rule between sections | `Divider`, optionally labelled, `light` / `heavy` / `double` / `dashed`; `Spacer size` for a fixed gap, bare `Spacer` to push siblings apart |
 | App chrome | `Page` as the frame of every screen, with `useAppKeys` once at the root; `Banner` at the top of a non-paged CLI, `Header` per section, `LoadingScreen` while booting |
+| Colour, motion and glyphs that fit the terminal | `probeTerminal()` before `render()`, one `ThemeProvider` at the root, `useTheme()` in anything you draw — never `process.env` |
 
 Composing a domain component on top of these is right and expected — wrapping
 `Table` to render your own row shape is the system working. Reimplementing
@@ -288,17 +355,17 @@ two of them end up doing one job.
   label and its underline, the focused thing, the app's own mark. One `accent`
   per region: two on a row fight, which is why `group` is deliberately not the
   accent hue.
-- **`secondary`** (`#999999`) is the third neutral, text that is *context
+- **`secondary`** (`#BCBCBC`, 256-colour 250) is the third neutral, text that is *context
   rather than the answer* — a row's labels beside its title — and must read as
   its own tier. The default foreground is the answer, `muted` is furniture, and
-  a middle tier drawn in either of those is not "quiet", it is absent: on a
-  dark ground `dimColor` inks at L* 50 and the eye files it with the age
-  column. It is a hex because the tier only exists as a measured step, tuned to
+  a middle tier drawn in either of those is not "quiet", it is absent. It is a hex because the tier only exists as a measured step, tuned to
   the dark ground every consumer already commits to. It has no soft twin
   because it is never a fill.
-- **`muted`** (`#75767E`, what `dimColor` measures on this ground) is
-  furniture: the frame, hint labels, facts, the counter, an age. Everything the
-  reader may skip. `dim` is one step below, for rules and separators only.
+- **`muted`** (`#9E9E9E`, 256-colour 247) is furniture: the frame, hint
+  labels, facts, the counter, an age. Everything the reader may skip. `dim`
+  (`#8A8A8A`, 245) is one step below, for rules and separators only. All three
+  neutrals are fixed greys that reach 4.5:1 on the dark ground (CLI design
+  system v0.4.0), never palette index 8, which themes repaint.
 - **`success` · `error` · `warning` · `info`** are verdicts and events, and
   they never travel alone: `StatusMessage` and `Alert` pair each with its
   glyph (`✓` `✗` `⚠` `ℹ`) because the shape is the channel and the hue only
@@ -334,13 +401,23 @@ picks a foreground.
 
 ## Colour system
 
-Tuned to #1a1b27; dark-only; truecolour assumed, chalk downsamples. `palette`
-holds the raw hexes (`Palette` is their union), `colors` maps roles onto them,
-`priorityColors` (`PriorityColor`) is the priority tier. There is no light
-theme and no provider.
+Every hue comes from `@kud/glyphs`' `colors.json` — `ansi16`, `ansi256` and
+a dark `hex` per token, plus its state map — and is never re-typed here.
+`palette` holds the dark truecolour hexes (`Palette` is their union), `colors`
+maps roles onto them, `priorityColors` (`PriorityColor`) is the priority tier:
+plain constants, tuned to #1a1b27, for code that predates themes.
 
-1. **Hex only, never ANSI names.** The terminal theme repaints `cyan`,
-   `magenta` and `gray`; every token is a hex.
+A component reads `useTheme()` instead, which resolves the same roles for the
+terminal in front of it. Three levels, named and contracted like shui's:
+`default` (the full palette at the terminal's depth — truecolour, the 256
+layer or the 16-colour floor — dark, or light with `background: "light"`),
+`minimal` (the 16 ANSI colours by name) and `plain` (no colour; forced
+whenever the terminal has none). `validateTheme` names any missing token.
+
+1. **Hex or a glyphs layer, never an ad-hoc ANSI name.** The terminal theme
+   repaints `cyan`, `magenta` and `gray`; a token is a hex, a glyphs 256
+   index, or — only at the `minimal` level, where the user's palette is the
+   point — the glyphs `ansi16` slot.
 2. **Red is for errors and failures only.** Not priority, not brand.
 3. **Status always carries a glyph or a word** (`✓` `⚠` `✗` `ℹ` `◌`); the hue
    only reinforces it. `pending` has no hue: waiting is not news.
@@ -435,8 +512,30 @@ row it counts.
 swaps in Nerd Font glyphs; the default `"text"` is safe everywhere. Components
 read it at render time, so calling it after mounting does nothing.
 
-**There is no theme provider and no context.** Components take only the props
-they need. Do not build a provider to pass tokens around — import them.
+**One `ThemeProvider`, at the root, fed by `probeTerminal()`.** Probe before
+Ink's `render()` — Ink takes stdin the moment it mounts, and a late reply is
+read as keystrokes — then wrap the app once:
+
+```tsx
+const capabilities = await probeTerminal()
+render(
+  <ThemeProvider capabilities={capabilities}>
+    <App />
+  </ThemeProvider>,
+)
+```
+
+The theme carries the policy every component reads — `color`, `motion`,
+`static`, `screenReader`, `unicode` — so no component, and no component you
+write, asks `process.env` for `NO_COLOR`, `NO_MOTION` or `isTTY` itself.
+Without a provider, `useTheme()` returns the ambient theme: today's dark
+palette and unicode glyphs, still honouring `NO_COLOR`, `NO_MOTION` /
+`REDUCE_MOTION`, a pipe and `INK_SCREEN_READER`. A colour that arrives as a
+prop goes through `paint(theme, color)` so `NO_COLOR` reaches it too. In a
+component of your own, take colours and glyphs from `useTheme()` rather than
+importing `colors`: `theme.glyphs` is the `ascii` set on a locale that is not
+UTF-8, mirroring shui's, and a `✓` on such a terminal is a box nobody can
+read.
 
 **ESM only.** `import`, never `require`. Node ≥ 22, with `ink` ≥ 7 and
 `react` ≥ 19 as peer dependencies the consuming project installs itself.
@@ -459,6 +558,17 @@ they need. Do not build a provider to pass tokens around — import them.
   works on one keyboard and not another.
 - **`Table` needs `maxWidth`** when it sits inside a bordered `Panel` or
   `Page`, or the columns size against the terminal rather than the pane.
+- **Pass `Table` the same `columns` and `data` objects between renders.**
+  Every cell is formatted and measured once and memoised on those two
+  references; a `columns` array rebuilt inline re-measures every row on every
+  keystroke, which is invisible at twelve rows and a stall at ten thousand.
+- **A table's `esc` belongs to the peel.** `useTable` never binds `q`, `esc`
+  or `backspace`; to let `esc` drop a selection, add an arm to the host's
+  peel — `if (table.selected.length) return (table.clearSelection(), true)`.
+- **A `Layer` re-renders its own slot, not the host.** Its content follows
+  the `Layer`'s props on every render, but context is read at the host: a
+  provider mounted between the host and the `Layer` does not reach the
+  layer's content.
 - **`Toast` returns `null` once it has expired** — it unmounts itself, so don't
   rely on it holding layout space.
 - **`useTabs` returns `active` as possibly `undefined`** when the item list is
@@ -507,3 +617,9 @@ component needs a `.test.tsx` beside it, and the public surface is whatever
 `npm run build` and `npm run check:agents` before committing; the last one
 fails the moment this file cites a symbol the index does not export, so cite
 nothing before it ships.
+
+## Spec first
+
+This package is a kit that implements [kud/cli-design-system](https://github.com/kud/cli-design-system); the spec is the base and the kit interprets it, never the other way round. A new component, or a new variant or behaviour of an existing one, starts there: its spec under `components/<name>/`, its conformance cases and its `implementations.json` entry, tagged. Only then is it implemented here against that tag. A component that exists here with no spec behind it is a gap to file upstream, not a precedent.
+
+`npm run check:spec` enforces it in CI: every component `src/index.ts` exports (and every subpath entry) needs an entry in `implementations.json` for ink-ui at the tag in `tests/spec/VERSION`. The components that shipped before their spec are listed in `spec-allowlist.txt`, which only shrinks: never add to it, spec the component instead.

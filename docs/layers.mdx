@@ -1,0 +1,115 @@
+---
+title: 🪟 Layers and key help
+description: Dialogs, sheets and popovers above a screen, and a footer and legend drawn from the keys you declare.
+---
+
+A `Layer` floats above the screen, and one `LayerHost` draws them all. `KeyHelp` shows the keys that work right now.
+
+```tsx
+import {
+  LayerHost, Layer, useLayer,
+  KeyHelp, KeyLegend, useKeyBindings,
+} from "@kud/ink-ui"
+import type { KeyBinding, KeyGroup, LayerKind } from "@kud/ink-ui"
+```
+
+## ⌨️ Who owns the keyboard
+
+- While a layer is open, `LayerHost` owns `esc` and `backspace`, and closes the topmost layer. [`useAppKeys`](/projects/ink-ui/docs/keyboard) leaves those two alone until every layer is closed; `q` still quits.
+- Tab stays inside the topmost layer. Focus goes back where it was when the layer closes.
+- `KeyHelp` owns `?`.
+- Your own hotkeys stay yours. Gate them on `useLayer().isTop`, or the screen under a dialog keeps answering.
+
+## 🏠 LayerHost
+
+Mount it once at the root, inside any provider your layers read, with `useAppKeys` in a component inside it.
+
+| Prop              | Type      | Default      | Description                                                       |
+| ----------------- | --------- | ------------ | ----------------------------------------------------------------- |
+| `width`, `height` | `number`  | the content's | Fixes the size of the host                                       |
+| `isActive`        | `boolean` | `true`       | `false` stops it listening for `esc` and `backspace`              |
+| `focusKeys`       | `boolean` | `true`       | `false` leaves Tab free, for a screen where `useTabs` owns it; ignored inside a `FocusScope` |
+
+## 🪟 Layer
+
+A layer is open for as long as it is mounted.
+
+| Prop          | Type         | Default                          | Description                                                                  |
+| ------------- | ------------ | -------------------------------- | ---------------------------------------------------------------------------- |
+| `kind`        | `LayerKind`  | `"modal"`                        | `"modal"` is centred, `"overlay"` fills the host, `"popover"` sits at `top` and `left` |
+| `title`       | `string`     | —                                | Bold first row                                                               |
+| `onClose`     | `() => void` | —                                | Called on `esc` or `backspace`; unmount the layer here                       |
+| `dismissible` | `boolean`    | `true`                           | `false` leaves `esc` and `backspace` to the content                          |
+| `backdrop`    | `boolean`    | `true` for a modal               | Hides what is underneath                                                     |
+| `width`       | `number`     | `60` for a modal                 | Capped at the host's width; an overlay takes all of it, a popover fits its content |
+| `top`, `left` | `number`     | `0`                              | Position of a popover                                                        |
+| `hints`       | `Hint[]`     | the layer's own bindings         | Keys drawn at the foot                                                       |
+| `footer`      | `boolean`    | `false` for a popover, else `true` | Draws the foot                                                             |
+
+In a layer with a text field, `backspace` has to delete. Pass `dismissible={false}` and close from the field's `onCancel`.
+
+## 🔝 useLayer
+
+Returns `isTop` (nothing is open above this component), `level` (`0` for the main screen) and `depth` (how many layers are open).
+
+## 🏷️ useKeyBindings
+
+`useKeyBindings(bindings, options?)` declares the keys a screen answers to, inside a `LayerHost`. It listens for nothing: you still handle each key yourself. Call it from inside a layer's content to declare that layer's keys.
+
+Each binding has a `key` and a `label`, plus an optional `group`. `footer: false` keeps it out of the footer and in the legend only.
+
+| Option     | Default  | Description                             |
+| ---------- | -------- | --------------------------------------- |
+| `group`    | `"Keys"` | Heading in the legend                   |
+| `isActive` | `true`   | `false` withdraws the keys              |
+
+## ❓ KeyHelp and KeyLegend
+
+Mount `KeyHelp` once, in the main screen, inside the `LayerHost`. It draws the footer, and `?` opens the full legend. `?`, `esc` or `backspace` closes it. Inside a [Page](/projects/ink-ui/docs/page), leave out the page's `hints`, or you get two footers.
+
+| `KeyHelp` prop | Type                   | Default   | Description                                                 |
+| -------------- | ---------------------- | --------- | ----------------------------------------------------------- |
+| `page`         | `"root" \| "nested"`   | `"root"`  | `"nested"` adds `⌫ back` to the footer                      |
+| `help`         | `boolean`              | `true`    | `false` removes the legend and its `?` key                  |
+| `isActive`     | `boolean`              | `true`    | `false` while a text field has focus                        |
+| `title`        | `string`               | `"Keys"`  | Title of the legend                                         |
+| `legend`       | `LayerKind`            | `"modal"` | How the legend opens                                        |
+| `width`        | `number`               | the layer's | Width of the legend                                       |
+| `appGroup`     | `string`               | `"App"`   | Heading for back, legend and quit                           |
+
+`<KeyLegend groups={groups} />` draws a legend on its own, from a list of `{ title, bindings }`.
+
+## 💡 Example
+
+```tsx
+const Orders = () => {
+  const [confirming, setConfirming] = useState(false)
+  const { isTop } = useLayer()
+  useAppKeys()
+  useKeyBindings([{ key: "d", label: "delete" }], { group: "Orders" })
+  useInput(
+    (input) => {
+      if (input === "d") setConfirming(true)
+    },
+    { isActive: isTop },
+  )
+  return (
+    <Box flexDirection="column" height={12}>
+      <Text>Order 1042</Text>
+      <Spacer />
+      <KeyHelp />
+      {confirming && (
+        <Layer title="Delete order 1042?" onClose={() => setConfirming(false)}>
+          <Text>This cannot be undone.</Text>
+        </Layer>
+      )}
+    </Box>
+  )
+}
+
+render(
+  <LayerHost>
+    <Orders />
+  </LayerHost>,
+)
+```

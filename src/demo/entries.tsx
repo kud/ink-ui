@@ -2,7 +2,7 @@
 // Interactive components render live but inert until focused (isActive/isDisabled
 // gated on `focused`); parent-controlled ones (Tabs/Switch/Toggle) wire their
 // own input in focus mode.
-import React, { useEffect, useState } from "react"
+import React, { useContext, useEffect, useState } from "react"
 import { Box, Text, useInput } from "ink"
 import {
   Alert,
@@ -11,12 +11,14 @@ import {
   Banner,
   Columns,
   ConfirmInput,
+  Divider,
   EmailInput,
   FooterHints,
   Header,
-  Help,
   KeyValue,
+  Link,
   LoadingScreen,
+  Meter,
   MultiSelect,
   OrderedList,
   Panel,
@@ -25,10 +27,14 @@ import {
   ScrollView,
   Select,
   SelectableRow,
+  Spacer,
   Spinner,
   StatusMessage,
   Switch,
   Table,
+  statusColumn,
+  useTable,
+  type Column,
   Tabs,
   TextInput,
   Toast,
@@ -36,8 +42,12 @@ import {
   ToggleSwitch,
   UnorderedList,
   colors,
+  useTerminalProgress,
   type SwitchValue,
 } from "../index.js"
+import { ThemeDemo } from "./theme-entry.js"
+import { FocusDemo } from "./focus-entry.js"
+import { EscClaim, LayersDemo } from "./layers-entry.js"
 
 export type DemoEntry = {
   name: string
@@ -96,12 +106,39 @@ const PasswordInputDemo = ({ focused }: { focused: boolean }) => {
       <Box>
         <Text dimColor>{"› "}</Text>
         <PasswordInput
+          secure={false}
           placeholder="Password"
           onChange={setValue}
           isDisabled={!focused}
         />
       </Box>
       <Text dimColor>length: {value.length}</Text>
+    </Box>
+  )
+}
+
+// Secure mode reads with the terminal out of raw mode, so the gallery's own
+// `esc` listener stands down while the field is open: Enter submits, and
+// only then does `esc` go back.
+const SecurePasswordInputDemo = ({ focused }: { focused: boolean }) => {
+  const claimEsc = useContext(EscClaim)
+  const [submitted, setSubmitted] = useState<string | null>(null)
+  const reading = focused && submitted === null
+  useEffect(() => claimEsc(reading), [claimEsc, reading])
+  useEffect(() => {
+    if (!focused) setSubmitted(null)
+  }, [focused])
+  return (
+    <Box flexDirection="column">
+      <Box>
+        <Text dimColor>{"› "}</Text>
+        <PasswordInput placeholder="Password" onSubmit={setSubmitted} isDisabled={!reading} />
+      </Box>
+      <Text dimColor>
+        {submitted === null
+          ? "⏎ submits · the terminal's secure-input lock engages while it reads"
+          : `submitted ${submitted.length} characters · esc back`}
+      </Text>
     </Box>
   )
 }
@@ -134,6 +171,62 @@ const SelectDemo = ({ focused }: { focused: boolean }) => {
         isDisabled={!focused}
       />
       <Text dimColor>selected: {value}</Text>
+    </Box>
+  )
+}
+
+type JobRow = {
+  id: string
+  name: string
+  owner: string
+  duration: number
+  state: "success" | "error" | "warning" | "pending" | "info"
+}
+
+const jobStates = ["success", "success", "pending", "error", "success", "warning", "info"] as const
+const jobNames = ["build", "lint", "test · unit", "test · e2e", "publish", "deploy 日本", "audit"]
+
+// Ten thousand rows, so the gallery shows the window doing its job.
+const jobs: JobRow[] = Array.from({ length: 10_000 }, (_, i) => ({
+  id: `JOB-${String(i + 1).padStart(5, "0")}`,
+  name: `${jobNames[i % jobNames.length]} — pipeline ${(i * 7) % 113}`,
+  owner: `@user${(i * 13) % 37}`,
+  duration: (i * 7919) % 3600,
+  state: jobStates[(i * 5) % jobStates.length]!,
+}))
+
+const jobColumns: Column<JobRow>[] = [
+  { key: "id", header: "Job" },
+  { key: "name", header: "Name", flex: 1, maxWidth: 28 },
+  { key: "owner", header: "Owner", sortable: false },
+  {
+    key: "duration",
+    header: "Took",
+    align: "right",
+    format: (value) => `${Math.floor(Number(value) / 60)}m ${Number(value) % 60}s`,
+  },
+  statusColumn<JobRow>({ key: "state", header: "State", status: (row) => row.state }),
+]
+
+const TableV2Demo = ({ focused }: { focused: boolean }) => {
+  const table = useTable({
+    data: jobs,
+    columns: jobColumns,
+    rowKey: (row) => row.id,
+    selection: "multiple",
+    defaultSort: { key: "state", direction: "asc" },
+    height: 8,
+    isActive: focused,
+  })
+  const counter = `${table.cursor + 1} of ${jobs.length.toLocaleString("en-GB")}`
+  const picked = table.selected.length ? ` · ${table.selected.length} selected` : ""
+  return (
+    <Box flexDirection="column">
+      <Table maxWidth={78} {...table.tableProps} />
+      <Box justifyContent="flex-end" width={78}>
+        <Text color={colors.muted}>{counter + picked}</Text>
+      </Box>
+      <FooterHints hints={table.hints} help={false} />
     </Box>
   )
 }
@@ -305,6 +398,23 @@ const ToggleSwitchDemo = ({ focused }: { focused: boolean }) => {
 
 // ── registry ──────────────────────────────────────────────────────────
 
+// Climbs to 100 and starts over, mirroring itself into the terminal's tab or
+// taskbar where the terminal draws OSC 9;4 — and doing nothing where not.
+const TerminalProgressDemo = () => {
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setValue((v) => (v >= 100 ? 0 : v + 1)), 120)
+    return () => clearInterval(timer)
+  }, [])
+  useTerminalProgress({ value })
+  return (
+    <Box flexDirection="column">
+      <ProgressBar value={value} width={30} label="Syncing" showValue />
+      <Text dimColor>also shown in the tab / taskbar (iTerm2 ≥ 3.6, Ghostty, Windows Terminal, kitty ≥ 0.47)</Text>
+    </Box>
+  )
+}
+
 export const entries: DemoEntry[] = [
   // Inputs
   {
@@ -323,6 +433,12 @@ export const entries: DemoEntry[] = [
     name: "PasswordInput",
     category: "Inputs",
     interactive: true,
+    render: (f) => <SecurePasswordInputDemo focused={f} />,
+  },
+  {
+    name: "Masked password",
+    category: "Inputs",
+    interactive: true,
     render: (f) => <PasswordInputDemo focused={f} />,
   },
   {
@@ -330,6 +446,18 @@ export const entries: DemoEntry[] = [
     category: "Inputs",
     interactive: true,
     render: (f) => <ConfirmInputDemo focused={f} />,
+  },
+  {
+    name: "FocusScope · FocusRing",
+    category: "Inputs",
+    interactive: true,
+    render: (f) => <FocusDemo focused={f} />,
+  },
+  {
+    name: "LayerHost · KeyHelp",
+    category: "Inputs",
+    interactive: true,
+    render: (f) => <LayersDemo focused={f} />,
   },
   // Lists
   {
@@ -400,6 +528,12 @@ export const entries: DemoEntry[] = [
       />
     ),
   },
+  {
+    name: "Table · interactive",
+    category: "Lists",
+    interactive: true,
+    render: (f) => <TableV2Demo focused={f} />,
+  },
   // Selection & navigation
   {
     name: "Select",
@@ -463,7 +597,15 @@ export const entries: DemoEntry[] = [
     name: "Spinner",
     category: "Status",
     interactive: false,
-    render: () => <Spinner label="Working…" />,
+    render: () => (
+      <Box flexDirection="column">
+        <Spinner type="dots" label="dots" />
+        <Spinner type="line" label="line" />
+        <Spinner type="arc" label="arc" />
+        <Spinner type="pulse" label="pulse" />
+        <Spinner type="bounce" label="bounce" />
+      </Box>
+    ),
   },
   {
     name: "ProgressBar",
@@ -472,10 +614,31 @@ export const entries: DemoEntry[] = [
     render: () => (
       <Box flexDirection="column">
         <ProgressBar value={38} />
-        <ProgressBar value={72} />
-        <ProgressBar value={100} />
+        <ProgressBar value={72.3} showValue />
+        <ProgressBar value={100} showValue />
+        <ProgressBar value={41.7} label="Uploading" showValue eta={185} />
+        <ProgressBar indeterminate label="Resolving" />
       </Box>
     ),
+  },
+  {
+    name: "Meter",
+    category: "Status",
+    interactive: false,
+    render: () => (
+      <Box flexDirection="column">
+        <Meter label="CPU " value={23} warning={70} critical={90} />
+        <Meter label="Disk" value={78} warning={70} critical={90} />
+        <Meter label="Swap" value={96} warning={70} critical={90} />
+        <Meter label="Heap" value={612} max={1024} format={(v, _, m) => `${v} / ${m} MB`} />
+      </Box>
+    ),
+  },
+  {
+    name: "useTerminalProgress",
+    category: "Status",
+    interactive: false,
+    render: () => <TerminalProgressDemo />,
   },
   {
     name: "StatusMessage",
@@ -613,25 +776,37 @@ export const entries: DemoEntry[] = [
     ),
   },
   {
-    name: "Help",
+    name: "Divider",
     category: "Layout",
     interactive: false,
     render: () => (
-      <Help
-        name="deploy"
-        version="2.4.0"
-        description="Ship a build to an environment"
-        usage="deploy [options] <target> [files…]"
-        commands={[{ name: "rollback [release]", description: "Return to a previous release" }]}
-        options={[
-          { name: "-p, --port <number>", description: "Port the health check listens on", default: "3000" },
-          { name: "--dry-run", description: "Print the plan without applying it" },
-          { name: "-h, --help", description: "Show this help" },
-        ]}
-        examples={[{ comment: "Deploy the current build to staging", command: "deploy staging" }]}
-        seeAlso={["https://kud.io/projects/deploy"]}
-        columns={72}
-      />
+      <Box flexDirection="column" width={44}>
+        <Divider />
+        <Divider label="Today" />
+        <Divider label="heavy" variant="heavy" align="left" />
+        <Divider label="double" variant="double" align="right" />
+        <Divider label="dashed" variant="dashed" />
+        <Spacer size="xs" />
+        <Box>
+          <Text>left</Text>
+          <Spacer />
+          <Text>right</Text>
+        </Box>
+      </Box>
+    ),
+  },
+  {
+    name: "Link",
+    category: "Layout",
+    interactive: false,
+    render: () => (
+      <Box flexDirection="column">
+        <Link url="https://github.com/kud/ink-ui">kud/ink-ui</Link>
+        <Link url="https://kud.io" />
+        <Link url="https://kud.io/projects/ink-ui" hyperlink={false}>
+          forced fallback
+        </Link>
+      </Box>
     ),
   },
   {
@@ -645,5 +820,11 @@ export const entries: DemoEntry[] = [
     category: "Layout",
     interactive: true,
     render: (f) => <ScrollViewDemo focused={f} />,
+  },
+  {
+    name: "Theme",
+    category: "Foundations",
+    interactive: false,
+    render: () => <ThemeDemo />,
   },
 ]
