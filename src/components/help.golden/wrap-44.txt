@@ -1,0 +1,17 @@
+tmp · temporary file manager
+
+Usage
+  direct       tmp <command> [options]
+
+Commands
+  clean       move all contents to trash,
+              after listing them and asking
+              once
+
+Options
+  --older <days>  only what has not been
+                  touched for that many days
+  -h, --help      show this help
+
+Examples
+  tmp clean --dry-run · list what would be trashed, touch nothing

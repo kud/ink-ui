@@ -45,6 +45,7 @@ import {
   useTerminalProgress,
   type SwitchValue,
 } from "../index.js"
+import { Help } from "../components/help.js"
 import { ThemeDemo } from "./theme-entry.js"
 import { FocusDemo } from "./focus-entry.js"
 import { EscClaim, LayersDemo } from "./layers-entry.js"
@@ -793,6 +794,30 @@ export const entries: DemoEntry[] = [
           <Text>right</Text>
         </Box>
       </Box>
+    ),
+  },
+  {
+    name: "Help",
+    category: "Layout",
+    interactive: false,
+    render: () => (
+      <Help
+        name="tmp"
+        summary="temporary file manager"
+        direct={["tmp <command> [options]"]}
+        interactive={[{ form: "tmp", note: "opens a picker" }]}
+        commands={[
+          { term: "open", description: "open tmp folder in Finder" },
+          { term: "clean", description: "move all contents to trash" },
+        ]}
+        options={[
+          { term: "-y, --yes", description: "do not ask" },
+          { term: "--dry-run", description: "list what would be trashed, touch nothing" },
+        ]}
+        examples={[{ command: "tmp clean --dry-run", note: "list what would be trashed" }]}
+        see="tmp(1)"
+        columns={72}
+      />
     ),
   },
   {

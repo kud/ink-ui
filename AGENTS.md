@@ -304,6 +304,7 @@ between apps. `⌫` is shown, `esc` implied.
 | A command that runs its steps once and exits, with a question or two | `createTimeline` from `@kud/ink-ui/timeline`, not a component: never mount an app for it, and import nothing else from ink-ui before it, or a pipe loads Ink for nothing |
 | A URL the reader can open | `Link` — OSC 8 where the terminal draws it, `text (url)` where it cannot; never print a raw escape yourself |
 | A rule between sections | `Divider`, optionally labelled, `light` / `heavy` / `double` / `dashed`; `Spacer size` for a fixed gap, bare `Spacer` to push siblings apart |
+| A `--help` screen | `renderHelp` for a plain CLI, with `helpFromCommander` inside commander's `configureHelp`. Never hand-format help — the shape is `shui usage`'s, byte for byte |
 | App chrome | `Page` as the frame of every screen, with `useAppKeys` once at the root; `Banner` at the top of a non-paged CLI, `Header` per section, `LoadingScreen` while booting |
 | Colour, motion and glyphs that fit the terminal | `probeTerminal()` before `render()`, one `ThemeProvider` at the root, `useTheme()` in anything you draw — never `process.env` |
 
