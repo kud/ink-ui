@@ -12,7 +12,7 @@ import type { PaletteItem, PaletteMessage } from "@kud/ink-ui"
 
 ## ⌨️ Who owns the keyboard
 
-While it is open, the palette does: typing edits the query, `↑` and `↓` move, Enter selects and `esc` calls `onClose`. Stand down `useAppKeys` and your own hotkeys with `isActive: false`.
+While it is open, the palette does: typing edits the query, `↑` and `↓` move and Enter selects. `esc` goes back one level: with a query typed it empties the query and the palette stays; with none it calls `onClose`. Stand down `useAppKeys` and your own hotkeys with `isActive: false`.
 
 It has no key to open it. That one is yours, and `ctrl+k` is the usual choice, since a terminal does not pass `⌘K` to the program.
 
@@ -24,12 +24,14 @@ It has no key to open it. That one is yours, and `ctrl+k` is the usual choice, s
 | `query`         | `string`                   | —                  | The current query                                                |
 | `onQueryChange` | `(query: string) => void`  | —                  | Called as the user types                                         |
 | `onSelect`      | `(id: string) => void`     | —                  | Called on Enter with the row's `id`                              |
-| `onClose`       | `() => void`               | —                  | Called on `esc`                                                  |
+| `onClose`       | `() => void`               | —                  | Called on `esc` when the query is empty                          |
 | `message`       | `string \| PaletteMessage` | —                  | One line shown when there are no rows                            |
 | `emptyHint`     | `string`                   | —                  | Shown when there are no rows, no query and no `message`          |
 | `placeholder`   | `string`                   | `"type to search"` | Shown while the query is empty                                   |
 | `width`         | `number`                   | `60`               | Total width in columns                                           |
-| `maxRows`       | `number`                   | `10`               | Lines of rows and group headers before the list scrolls          |
+| `maxRows`       | `number`                   | `10`               | Lines of rows and group headings before the list scrolls         |
+| `titleWidth`    | `number`                   | —                  | Width of the title column, so every hint starts in one column    |
+| `total`         | `number`                   | —                  | Rows before any query: the counter then reads `3 of 88`          |
 | `hints`         | `Hint[]`                   | move, select, close | Keys drawn at the foot                                          |
 | `isActive`      | `boolean`                  | `true`             | `false` stops it listening for keys                              |
 | `frame`         | `"overlay" \| "none"`      | `"overlay"`        | `"none"` drops the border and fill, for a full-page launcher     |
@@ -45,6 +47,8 @@ It also takes `focusId` and `autoFocus` (see [Keyboard](/projects/ink-ui/docs/ke
 | `label`       | `ReactNode` | Drawn instead of `title`                                       |
 | `group`       | `string`    | Header the row sits under while the query is empty             |
 | `hint`        | `string`    | Dim text after the title                                       |
+| `trail`       | `string`    | Dim text at the right edge: where the row lives                |
+| `highlight`   | `PaletteHighlight` | The matched cells, drawn underlined and bold; `fuzzyFilter` sets it |
 | `keywords`    | `string[]`  | Extra words for `fuzzyFilter`                                  |
 | `marker`      | `string`    | One character before the title                                 |
 | `markerColor` | `string`    | Colour of the marker                                           |
@@ -55,7 +59,28 @@ A string `message` is dim. For a failure, pass `{ text, tone: "error" }`: it is 
 
 ## 🔎 fuzzyFilter
 
-`fuzzyFilter(items, query)` returns the items that match, for a fixed list of commands. It looks in `title`, `group`, `hint` and `keywords`. Exact runs of letters come first, then letters in the right order: `cfg` finds `config`. An empty query returns every item.
+`fuzzyFilter(items, query)` returns the items that match, best first, for a fixed list of commands. An empty query returns every item.
+
+| Rank | The query…                         | `log` finds        |
+| ---- | ---------------------------------- | ------------------ |
+| 1    | is the title                       | `log`              |
+| 2    | starts the title                   | `login`            |
+| 3    | is inside the title                | `changelog`        |
+| 4    | is inside a keyword or the group   | a row keyed `log`  |
+| 5    | is inside the hint                 | "Follow the log"   |
+| 6    | has its letters, in order, in the title | `lounge`      |
+
+Letters in order are followed through the title only. Inside a rank your order stands, so pass the items in the order ties should fall.
+
+Each returned item carries `highlight`, the cells that earned its rank, and the palette draws them underlined and bold. To draw them yourself in a `label`, cut the text with `matchSegments(text, ranges)`.
+
+## 📐 Rows
+
+A row is one line: title, hint, trail. A hint that does not fit ends in `…`. Under 60 columns the trail is not drawn. With `titleWidth`, pass the widest title of your whole list rather than of the rows shown, so the column does not move as the query narrows them.
+
+Groups are drawn while the query is empty, each under a bold heading, a blank row between two groups. With `frame="none"` the row area always spends `maxRows` lines, so the footer stays on the bottom edge.
+
+The counter sits at the right of the footer. It is the cursor's position (`1 of 30`) once the list scrolls; with `total` it is always drawn, and counts the matches (`3 of 88`) while a query narrows the list.
 
 ## 💡 Example
 
