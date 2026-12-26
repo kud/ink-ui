@@ -1,54 +1,65 @@
-import stringWidth from "string-width"
 import { colors as glyphColors } from "@kud/glyphs"
 
-// The shared CLI help layout: one input shape, one line model, two renderers
-// — `renderHelp` encodes the lines as a string for a non-Ink CLI (and for
-// commander), `<Help>` draws the same lines as Ink text. A zsh twin renders the
-// same input to the same bytes, so every rule below is written to be portable:
-// no locale-dependent casing, no width guessing beyond string-width, and one
-// escape sequence per styled run.
+// The shared CLI help layout: one input shape, one line model, two renderers.
+// `renderHelp` encodes the lines as a string for a non-Ink CLI (and for
+// commander); `<Help>` draws the same lines as Ink text.
+//
+// The reference is `shui usage` (kud/shui 1.9.1, `tests/fixtures/usage`): the
+// same input gives the same bytes from a zsh CLI and from a Node one. A rule
+// that looks odd here is that reference's rule, so change it there first.
 
-/** A row of COMMANDS, ARGUMENTS, OPTIONS or ENVIRONMENT. */
+/** A row of Commands, Options or a caller's group. */
 export type HelpRow = {
-  /** `add <file>`, `-p, --port <n>`, `NO_COLOR` — placeholders are picked out by shape. */
-  name: string
+  /** `add <file>`, `-p, --port <n>`, `NO_COLOR`. */
+  term: string
   description?: string
-  /** Shown after the description as `(default: …)`. */
-  default?: string
+}
+
+/** A way to run the command bare, which opens a picker. */
+export type HelpForm = {
+  form: string
+  /** Drawn after the form, behind a middle dot. */
+  note?: string
 }
 
 export type HelpExample = {
-  /** Drawn as `# comment` on the line above the command. */
-  comment?: string
-  /** Drawn after `$ `. */
   command: string
+  /** Drawn after the command, behind a middle dot. */
+  note?: string
+}
+
+/** A section of the caller's own, between Options and Examples. */
+export type HelpGroup = {
+  title: string
+  rows: HelpRow[]
 }
 
 export type HelpSpec = {
   name: string
-  version?: string
-  /** One line under the header. */
-  description?: string
-  /** One or more usage lines, without the tool's `$`. */
-  usage?: string | string[]
-  /** A short paragraph after the usage lines. */
-  usageNote?: string
+  /** Drawn after the name, behind a middle dot. */
+  summary?: string
+  /** Scriptable forms. With no form at all, the name is the one. */
+  direct?: string[]
+  /** Bare forms that open a picker. */
+  interactive?: HelpForm[]
   commands?: HelpRow[]
-  arguments?: HelpRow[]
   options?: HelpRow[]
+  groups?: HelpGroup[]
   examples?: HelpExample[]
-  environment?: HelpRow[]
-  /** Links or man-page references, drawn in the link colour, underlined. */
-  seeAlso?: string[]
+  /** The closing line; `See ` is put in front unless it is already there. */
+  see?: string
+  /** Leave out the `-h, --help` row otherwise added to Options. */
+  noHelpRow?: boolean
 }
 
-/** The colour tokens the help layout spends — nothing else carries colour. */
-export type HelpColor = "accent" | "secondary" | "link"
+/** The two coloured things: the command's name and the section headings. */
+export type HelpHue = "name" | "heading"
 
 export type HelpStyle = {
+  hue?: HelpHue
   bold?: boolean
-  underline?: boolean
-  color?: HelpColor
+  dim?: boolean
+  italic?: boolean
 }
 
 /** A run of text with one style; an unstyled run is the normal foreground. */
@@ -56,262 +67,158 @@ export type HelpSegment = { text: string; style?: HelpStyle }
 
 export type HelpLine = HelpSegment[]
 
-/**
- * How the string renderer encodes style. `plain` has no escapes at all (not a
- * TTY); `monochrome` keeps bold and underline but drops colour (`NO_COLOR`);
- * the three colour depths pick `@kud/glyphs`' hex, ansi256 or ansi16 layer.
- */
-export type HelpColorMode = "plain" | "monochrome" | "ansi16" | "ansi256" | "truecolor"
+/** `plain` has no escapes at all; the other two name the depth of the hues. */
+export type HelpColorMode = "plain" | "ansi16" | "ansi256"
 
-/** Descriptions start at this column: indent 2 plus a 24-wide name field. */
-export const HELP_DESCRIPTION_COLUMN = 26
-const INDENT = 2
-/** The longest name that still shares its line with the description. */
-const NAME_FIT = HELP_DESCRIPTION_COLUMN - INDENT - 2
-const MAX_WIDTH = 80
-/** Below this width, descriptions drop under their name. */
-export const HELP_NARROW_WIDTH = 60
-const NARROW_INDENT = 6
-/** Long options without a short form shift by `-x, ` so the `--` align. */
-const SHORT_SHIFT = 4
-
-const SECONDARY: HelpStyle = { color: "secondary" }
-const NAME: HelpStyle = { bold: true }
-const HEADING: HelpStyle = { bold: true, color: "accent" }
-const LINK: HelpStyle = { underline: true, color: "link" }
-
-export const helpWidth = (columns: number | undefined): number =>
-  Math.min(columns && columns > 0 ? columns : MAX_WIDTH, MAX_WIDTH)
-
-const spaces = (n: number): HelpSegment => ({ text: " ".repeat(Math.max(0, n)) })
-
-const lineWidth = (line: HelpLine): number =>
-  line.reduce((sum, seg) => sum + stringWidth(seg.text), 0)
-
-/** Words of a free-text field: runs of whitespace collapse to one space. */
-const words = (text: string): string[] => text.trim().split(/\s+/).filter(Boolean)
-
-/**
- * Capital first letter, no final full stop — enforced here so every CLI reads
- * the same whatever its authors typed. Only ASCII a–z is lifted, so the rule is
- * byte-for-byte reproducible outside JavaScript; an ellipsis is left alone.
- */
-export const normaliseDescription = (text: string): string => {
-  let out = words(text).join(" ")
-  if (/^[a-z]/.test(out)) out = out[0]!.toUpperCase() + out.slice(1)
-  if (out.endsWith(".") && !out.endsWith("..")) out = out.slice(0, -1)
-  return out
+export type HelpLayoutOptions = {
+  /** Terminal width descriptions wrap at. 80 when missing or zero. */
+  columns?: number
+  /** False where the locale is not UTF-8: the middle dot becomes a hyphen. */
+  unicode?: boolean
 }
 
-const PLACEHOLDER = /<[^>]*>|\[[^\]]*\]/g
+const DEFAULT_WIDTH = 80
+/** As wide as `interactive`, so the forms align with one mode or both. */
+const MODE_WIDTH = 11
+/** As wide as `-h, --help`, so short sections share one description column. */
+const TERM_FLOOR = 10
+/** A narrower description column is left for the terminal to wrap. */
+const WRAP_MIN = 20
 
-/**
- * Split a name or usage line into runs: `<x>`, `[x]` and `<x…>` take
- * `secondary`, every other word takes `rest`, and the spaces between them are
- * unstyled so no escape ever wraps a gap.
- */
-export const termSegments = (term: string, rest: HelpStyle | undefined): HelpLine => {
+const DIM: HelpStyle = { dim: true }
+const TYPED: HelpStyle = { bold: true }
+const PLACEHOLDER: HelpStyle = { dim: true, italic: true }
+const TITLE: HelpStyle = { hue: "name", bold: true }
+const HEADING: HelpStyle = { hue: "heading", bold: true }
+
+/** A `<placeholder>`, a `[kind]`, or the bracket of an optional part. */
+const PAINTED = /<[^>]+>|\[[a-z][a-z-]*\]|[[\]]/g
+
+const gap = (width: number): HelpSegment => ({ text: " ".repeat(width) })
+
+/** Columns as shui counts them: one a character, two for an astral emoji. */
+const visibleLength = (text: string): number => {
+  let length = 0
+  for (const char of text.replace(/\u001b\[[0-9;]*[a-zA-Z]/g, "")) {
+    const code = char.codePointAt(0)!
+    length += code >= 0x1f300 && code <= 0x1faff ? 2 : 1
+  }
+  return length
+}
+
+/** Text that is typed: bold, with what gets replaced set apart. */
+const paint = (term: string): HelpLine => {
   const out: HelpLine = []
-  const pushText = (text: string) => {
-    for (const part of text.split(/( +)/)) {
-      if (!part) continue
-      out.push(part.trim() === "" ? { text: part } : rest ? { text: part, style: rest } : { text: part })
-    }
-  }
   let last = 0
-  for (const match of term.matchAll(PLACEHOLDER)) {
-    pushText(term.slice(last, match.index))
-    out.push({ text: match[0], style: SECONDARY })
-    last = match.index! + match[0].length
+  for (const match of term.matchAll(PAINTED)) {
+    if (match.index > last) out.push({ text: term.slice(last, match.index), style: TYPED })
+    out.push({ text: match[0], style: match[0].length === 1 ? DIM : PLACEHOLDER })
+    last = match.index + match[0].length
   }
-  pushText(term.slice(last))
+  if (last < term.length) out.push({ text: term.slice(last), style: TYPED })
   return out
 }
 
-type Word = HelpSegment
-
-/** Greedy word wrap; a word wider than the space left sits alone and overflows. */
-const wrap = (items: Word[], available: number): Word[][] => {
-  const lines: Word[][] = []
-  let current: Word[] = []
-  let used = 0
-  for (const word of items) {
-    const w = stringWidth(word.text)
-    if (current.length && used + 1 + w > available) {
-      lines.push(current)
-      current = []
-      used = 0
-    }
-    used += (current.length ? 1 : 0) + w
-    current.push(word)
+/** Greedy word wrap. Text that fits comes back as written. */
+const wrap = (text: string, available: number): string[] => {
+  if (available < WRAP_MIN || visibleLength(text) <= available) return [text]
+  const lines: string[] = []
+  let line = ""
+  for (const word of text.split(/[ \t\n]+/).filter(Boolean)) {
+    if (!line) line = word
+    else if (visibleLength(line) + 1 + visibleLength(word) > available) {
+      lines.push(line)
+      line = word
+    } else line += ` ${word}`
   }
-  if (current.length) lines.push(current)
+  if (line) lines.push(line)
   return lines
 }
 
-const joinWords = (ws: Word[]): HelpLine => {
-  const out: HelpLine = []
-  ws.forEach((w, i) => {
-    if (i) out.push({ text: " " })
-    out.push(w)
+const grid = (rows: HelpRow[], width: number): HelpLine[] => {
+  const termWidth = Math.max(TERM_FLOOR, ...rows.map((row) => visibleLength(row.term)))
+  return rows.flatMap(({ term, description }) => {
+    const lead = [gap(2), ...paint(term)]
+    if (!description) return [lead]
+    const [first = "", ...rest] = wrap(description, width - termWidth - 4)
+    return [
+      [...lead, gap(termWidth - visibleLength(term) + 2), { text: first }],
+      ...rest.map((text) => [gap(termWidth + 4), { text }]),
+    ]
   })
-  return out
-}
-
-const paragraph = (text: string, indent: number, width: number): HelpLine[] =>
-  wrap(
-    words(text).map((t) => ({ text: t })),
-    width - indent,
-  ).map((ws) => (indent ? [spaces(indent), ...joinWords(ws)] : joinWords(ws)))
-
-const descriptionWords = (row: HelpRow): Word[] => {
-  const ws: Word[] = row.description
-    ? words(normaliseDescription(row.description)).map((t) => ({ text: t }))
-    : []
-  if (row.default !== undefined) {
-    // One unbreakable run: a default split across lines reads as two facts.
-    ws.push({ text: `(default: ${words(row.default).join(" ")})`, style: SECONDARY })
-  }
-  return ws
-}
-
-const hasShortForm = (name: string) => /^-[^-\s]/.test(name.trim())
-const isLongOnly = (name: string) => name.trim().startsWith("--")
-
-const rows = (items: HelpRow[], width: number, shiftLongOnly: boolean): HelpLine[] => {
-  // Below the narrow width descriptions sit at column 6 — exactly where a
-  // shifted `--` would land — so the shift only applies to the wide layout.
-  const shift = shiftLongOnly && width >= HELP_NARROW_WIDTH && items.some((r) => hasShortForm(r.name))
-  const out: HelpLine[] = []
-  for (const row of items) {
-    const lead = shift && isLongOnly(row.name) ? INDENT + SHORT_SHIFT : INDENT
-    const name = row.name.trim()
-    const nameLine: HelpLine = [spaces(lead), ...termSegments(name, NAME)]
-    const desc = descriptionWords(row)
-    if (!desc.length) {
-      out.push(nameLine)
-      continue
-    }
-    if (width < HELP_NARROW_WIDTH) {
-      out.push(nameLine)
-      for (const ws of wrap(desc, width - NARROW_INDENT)) {
-        out.push([spaces(NARROW_INDENT), ...joinWords(ws)])
-      }
-      continue
-    }
-    const wrapped = wrap(desc, width - HELP_DESCRIPTION_COLUMN)
-    const nameWidth = lineWidth(nameLine) - INDENT
-    let first = 0
-    if (nameWidth <= NAME_FIT) {
-      out.push([...nameLine, spaces(HELP_DESCRIPTION_COLUMN - lineWidth(nameLine)), ...joinWords(wrapped[0]!)])
-      first = 1
-    } else {
-      out.push(nameLine)
-    }
-    for (const ws of wrapped.slice(first)) {
-      out.push([spaces(HELP_DESCRIPTION_COLUMN), ...joinWords(ws)])
-    }
-  }
-  return out
 }
 
 const section = (title: string, body: HelpLine[]): HelpLine[] =>
   body.length ? [[], [{ text: title, style: HEADING }], ...body] : []
 
-/**
- * The whole help screen as lines of styled runs. Pure: the width is the only
- * thing it reads from outside, and it is already clamped by `helpWidth`.
- */
-export const layoutHelp = (spec: HelpSpec, columns?: number): HelpLine[] => {
-  const width = helpWidth(columns)
-  const header: HelpLine = [{ text: spec.name.trim(), style: NAME }]
-  if (spec.version) header.push({ text: " " }, { text: spec.version.trim(), style: SECONDARY })
-  const lines: HelpLine[] = [header]
-  if (spec.description) lines.push(...paragraph(normaliseDescription(spec.description), 0, width))
+/** The whole help screen as lines of styled runs. Pure. */
+export const layoutHelp = (spec: HelpSpec, { columns, unicode = true }: HelpLayoutOptions = {}): HelpLine[] => {
+  const width = columns && columns > 0 ? columns : DEFAULT_WIDTH
+  const dot = unicode ? "·" : "-"
+  const remark = (text: string | undefined): HelpLine => (text ? [{ text: ` ${dot} ${text}`, style: DIM }] : [])
 
-  const usage = (Array.isArray(spec.usage) ? spec.usage : spec.usage ? [spec.usage] : [])
-    .map((u) => u.trim())
-    .filter(Boolean)
-  const usageBody: HelpLine[] = usage.map((u) => [spaces(INDENT), ...termSegments(u, undefined)])
-  if (usageBody.length && spec.usageNote) {
-    usageBody.push([], ...paragraph(spec.usageNote, INDENT, width))
-  }
+  const interactive = spec.interactive ?? []
+  const direct = spec.direct?.length || interactive.length ? (spec.direct ?? []) : [spec.name]
+  const usage: HelpLine[] = [
+    ...direct.map((form) => [gap(2), { text: "direct", style: DIM }, gap(MODE_WIDTH - 4), ...paint(form)]),
+    ...interactive.map(({ form, note }) => [
+      gap(2),
+      { text: "interactive", style: DIM },
+      gap(2),
+      ...paint(form),
+      ...remark(note),
+    ]),
+  ]
 
-  const examples: HelpLine[] = []
-  for (const ex of spec.examples ?? []) {
-    if (ex.comment) {
-      examples.push([spaces(INDENT), { text: `# ${words(ex.comment).join(" ")}`, style: SECONDARY }])
-    }
-    examples.push([spaces(INDENT), { text: "$", style: SECONDARY }, { text: " " + ex.command.trim() }])
-  }
+  const options = spec.options ?? []
+  const helpRow = !spec.noHelpRow && !options.some((row) => row.term.includes("--help"))
+  const allOptions = helpRow ? [...options, { term: "-h, --help", description: "show this help" }] : options
 
-  const seeAlso: HelpLine[] = (spec.seeAlso ?? [])
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => [spaces(INDENT), { text: s, style: LINK }])
+  const examples = (spec.examples ?? []).map(({ command, note }) => [gap(2), ...paint(command), ...remark(note)])
 
-  lines.push(
-    ...section("USAGE", usageBody),
-    ...section("COMMANDS", rows(spec.commands ?? [], width, false)),
-    ...section("ARGUMENTS", rows(spec.arguments ?? [], width, false)),
-    ...section("OPTIONS", rows(spec.options ?? [], width, true)),
-    ...section("EXAMPLES", examples),
-    ...section("ENVIRONMENT", rows(spec.environment ?? [], width, false)),
-    ...section("SEE ALSO", seeAlso),
-  )
-  return lines
+  const see = spec.see ? (/^see\s/i.test(spec.see) ? spec.see : `See ${spec.see}`) : undefined
+
+  return [
+    [{ text: spec.name, style: TITLE }, ...remark(spec.summary)],
+    ...section("Usage", usage),
+    ...section("Commands", spec.commands?.length ? grid(spec.commands, width) : []),
+    ...section("Options", allOptions.length ? grid(allOptions, width) : []),
+    ...(spec.groups ?? []).flatMap(({ title, rows }) => section(title, rows.length ? grid(rows, width) : [])),
+    ...section("Examples", examples),
+    ...(see ? [[], [{ text: see, style: DIM }]] : []),
+  ]
 }
 
 // ── encoding ───────────────────────────────────────────────────────────
 
 const ESC = "\u001b["
 
-const rgb = (hex: string): string => {
-  const n = Number.parseInt(hex.slice(1), 16)
-  return `${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}`
-}
+const ACCENT = glyphColors.accent
 
-const colorParam = (token: HelpColor, mode: HelpColorMode): string | undefined => {
-  const value = glyphColors[token]
-  if (mode === "truecolor" && value.hex) return `38;2;${rgb(value.hex)}`
-  if (mode === "truecolor" || mode === "ansi256") return `38;5;${value.ansi256}`
-  if (mode === "ansi16") return value.ansi16 < 8 ? `${30 + value.ansi16}` : `${90 + value.ansi16 - 8}`
-  return undefined
+/**
+ * The name is glyphs' `accent`, shui's primary. The heading hue is shui's own
+ * (256-colour cell 110): glyphs has no token for it, so it is written here
+ * once. Its 16-colour form opens with a reset, as shui's does.
+ */
+const HUES: Record<HelpHue, Record<"ansi16" | "ansi256", string>> = {
+  name: { ansi256: `38;5;${ACCENT.ansi256}`, ansi16: `${30 + ACCENT.ansi16}` },
+  heading: { ansi256: "38;5;110", ansi16: "0;36" },
 }
 
 /**
- * One SGR per styled run, parameters always in the order bold · underline ·
- * colour, closed by a full reset — the byte contract the zsh twin reproduces.
+ * One escape per attribute, in the order hue · bold · dim · italic, closed by
+ * one reset — the bytes `shui usage` writes.
  */
-export const encodeSegment = (seg: HelpSegment, mode: HelpColorMode): string => {
-  if (mode === "plain" || !seg.style) return seg.text
-  const params: string[] = []
-  if (seg.style.bold) params.push("1")
-  if (seg.style.underline) params.push("4")
-  if (seg.style.color) {
-    const c = colorParam(seg.style.color, mode)
-    if (c) params.push(c)
-  }
-  return params.length ? `${ESC}${params.join(";")}m${seg.text}${ESC}0m` : seg.text
+export const encodeSegment = ({ text, style }: HelpSegment, mode: HelpColorMode): string => {
+  if (mode === "plain" || !style) return text
+  const codes = [
+    style.hue && HUES[style.hue][mode],
+    style.bold && "1",
+    style.dim && "2",
+    style.italic && "3",
+  ].filter(Boolean)
+  return codes.length ? `${codes.map((code) => `${ESC}${code}m`).join("")}${text}${ESC}0m` : text
 }
 
 export const encodeLines = (lines: HelpLine[], mode: HelpColorMode): string =>
-  lines.map((line) => line.map((seg) => encodeSegment(seg, mode)).join("")).join("\n") + "\n"
-
-type ModeStream = { isTTY?: boolean }
-
-/**
- * Not a TTY → `plain`. `NO_COLOR` set and non-empty → `monochrome`. Otherwise
- * the depth the terminal advertises: `COLORTERM` truecolor/24bit, then a
- * `TERM` naming 256 colours, then the 16-colour floor.
- */
-export const detectHelpColorMode = (
-  stream: ModeStream = process.stdout,
-  env: Record<string, string | undefined> = process.env,
-): HelpColorMode => {
-  if (!stream.isTTY) return "plain"
-  if (env.NO_COLOR) return "monochrome"
-  if (/^(truecolor|24bit)$/i.test(env.COLORTERM ?? "")) return "truecolor"
-  if (/256/.test(env.TERM ?? "")) return "ansi256"
-  return "ansi16"
-}
+  lines.map((line) => line.map((segment) => encodeSegment(segment, mode)).join("")).join("\n") + "\n"

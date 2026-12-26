@@ -1,0 +1,7 @@
+now
+
+Usage
+  direct       now
+
+Options
+  -h, --help  show this help

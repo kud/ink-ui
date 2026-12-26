@@ -1,0 +1,12 @@
+fmt
+
+Usage
+  direct       fmt [--mode=a|b] <file>
+
+Options
+  --mode=a|b    a keeps tabs | b turns them into spaces
+  --sep=<char>  column separator, default |
+  -h, --help    show this help
+
+Examples
+  fmt notes.md | pbcopy · pipes stay literal | here too

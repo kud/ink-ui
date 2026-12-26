@@ -1,0 +1,20 @@
+^[[38;5;208m^[[1mtmp^[[0m^[[2m M-BM-7 temporary file manager^[[0m
+
+^[[38;5;110m^[[1mUsage^[[0m
+  ^[[2mdirect^[[0m       ^[[1mtmp ^[[0m^[[2m^[[3m<command>^[[0m^[[1m ^[[0m^[[2m^[[3m[options]^[[0m
+  ^[[2minteractive^[[0m  ^[[1mtmp^[[0m^[[2m M-BM-7 opens a picker^[[0m
+
+^[[38;5;110m^[[1mCommands^[[0m
+  ^[[1mopen^[[0m        open tmp folder in Finder
+  ^[[1mclean^[[0m       move all contents to trash
+
+^[[38;5;110m^[[1mOptions^[[0m
+  ^[[1m-y, --yes^[[0m   do not ask
+  ^[[1m--dry-run^[[0m   list what would be trashed, touch nothing
+  ^[[1m-h, --help^[[0m  show this help
+
+^[[38;5;110m^[[1mExamples^[[0m
+  ^[[1mtmp clean --dry-run^[[0m^[[2m M-BM-7 list what would be trashed^[[0m
+  ^[[1mtmp prune --older 14^[[0m
+
+^[[2mSee ambre tools --help^[[0m

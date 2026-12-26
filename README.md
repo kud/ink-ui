@@ -20,6 +20,7 @@
   - **Status & feedback** — `Spinner`, `ProgressBar`, `Meter`, `SkeletonBar`, `SkeletonRows`, `StatusMessage`, `Alert`, `Badge`, `Toast`
   - **Layout & chrome** — `Banner`, `Header`, `Panel` (bordered pane, optional focus state), `Card` (six-line status card), `Columns`, `FooterHints`, `KeyValue`, `LoadingScreen`, `ScrollView`, `Divider`, `Link`
   - **Focus & layers** — `FocusScope`, `FocusRing`, `LayerHost`, `Layer` (modal, overlay, popover), `KeyHelp` (footer and `?` legend)
+- **One `--help` shape** — `renderHelp()` prints a command's help as a string, byte for byte what `shui usage` prints for zsh, and `helpFromCommander()` maps a commander program onto it
 - **Behaviour hooks** — `useTabs`, `useListCursor` and `useTable` own the keyboard state that every consumer used to hand-roll, so Tab/Shift+Tab and arrow/vim navigation behave the same everywhere
 - **Full [@inkjs/ui](https://github.com/vadimdemedes/ink-ui) parity** — every upstream component has an equivalent, plus a dozen more the design system adds on top
 - **Colourblind-safe by design** — state is signalled by shape, case, and glyph, never colour alone
@@ -253,6 +254,50 @@ if (await timeline.confirm("Publish 1.4.0?")) {
 ![a release on the timeline](assets/screenshots/timeline.png)
 
 Waiting for an answer: [assets/screenshots/timeline-question.png](assets/screenshots/timeline-question.png). A failure: [assets/screenshots/timeline-failed.png](assets/screenshots/timeline-failed.png), and in forty columns: [assets/screenshots/timeline-narrow.png](assets/screenshots/timeline-narrow.png). These come from `scripts/shots.yml` and `scripts/shots-narrow.yml`; `npm run demo:timeline` runs the same example.
+
+### Command help
+
+`--help` has one shape across Node and zsh CLIs: the reference is [`shui usage`](https://github.com/kud/shui), and `renderHelp()` prints the same bytes for the same input, width and terminal.
+
+```ts
+import { renderHelp } from "@kud/ink-ui"
+
+process.stdout.write(
+  renderHelp({
+    name: "tmp",
+    summary: "temporary file manager",
+    direct: ["tmp <command> [options]"],
+    interactive: [{ form: "tmp", note: "opens a picker" }],
+    commands: [{ term: "clean", description: "move all contents to trash" }],
+    options: [{ term: "-y, --yes", description: "do not ask" }],
+    examples: [{ command: "tmp clean --dry-run", note: "list what would be trashed" }],
+    see: "tmp(1)",
+  }),
+)
+```
+
+A `-h, --help` row is added to Options unless an option already names `--help` or `noHelpRow` is set. Sections of your own go in `groups`. Output is plain when piped, under `NO_COLOR` or on `TERM=dumb`; `FORCE_COLOR` forces styles. Descriptions wrap at the terminal's width, 80 when there is none.
+
+For a commander program, `helpFromCommander()` builds that input:
+
+```ts
+import { Command } from "commander"
+import { helpFromCommander, renderHelp } from "@kud/ink-ui"
+
+const program = new Command("deploy").description("ship a build")
+program.configureHelp({
+  formatHelp: (cmd, helper) =>
+    renderHelp(
+      {
+        ...helpFromCommander(cmd, helper),
+        examples: [{ command: "deploy staging" }],
+      },
+      { columns: helper.helpWidth },
+    ),
+})
+```
+
+`commander` is an optional peer dependency, needed only for the adapter.
 
 ### Colour constants
 

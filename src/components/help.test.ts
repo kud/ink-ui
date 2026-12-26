@@ -1,159 +1,218 @@
 import { readFileSync } from "node:fs"
 import { describe, it, expect } from "vitest"
-import { renderHelp } from "./render-help.js"
-import { detectHelpColorMode, layoutHelp, normaliseDescription } from "./help-layout.js"
-import type { HelpColorMode, HelpSpec } from "./help-layout.js"
+import { detectHelpColorMode, renderHelp } from "./render-help.js"
+import { layoutHelp } from "./help-layout.js"
+import type { HelpSpec } from "./help-layout.js"
 
-const deploy = JSON.parse(
-  readFileSync(new URL("./help.golden/deploy.json", import.meta.url), "utf8"),
-) as HelpSpec
+const fixture = (name: string) => readFileSync(new URL(`./help.golden/${name}`, import.meta.url), "utf8")
 
-const ESC = "\u001b["
-const plain = (spec: HelpSpec, columns = 80) => renderHelp(spec, { columns, mode: "plain" })
-const lines = (spec: HelpSpec, columns = 80) => plain(spec, columns).split("\n")
+// The inputs of shui's tests/test-usage.zsh, typed.
+const full: HelpSpec = {
+  name: "tmp",
+  summary: "temporary file manager",
+  direct: ["tmp <command> [options]"],
+  interactive: [{ form: "tmp", note: "opens a picker" }],
+  commands: [
+    { term: "open", description: "open tmp folder in Finder" },
+    { term: "clean", description: "move all contents to trash" },
+  ],
+  options: [
+    { term: "-y, --yes", description: "do not ask" },
+    { term: "--dry-run", description: "list what would be trashed, touch nothing" },
+  ],
+  examples: [{ command: "tmp clean --dry-run", note: "list what would be trashed" }, { command: "tmp prune --older 14" }],
+  see: "ambre tools --help",
+}
 
-describe("renderHelp goldens", () => {
-  const cases: [string, number, HelpColorMode][] = [
-    ["tty", 80, "truecolor"],
-    ["ansi256", 80, "ansi256"],
-    ["ansi16", 80, "ansi16"],
-    ["no-color", 80, "monochrome"],
-    ["piped", 80, "plain"],
-    ["narrow", 50, "plain"],
+const wrapped: HelpSpec = {
+  name: "tmp",
+  summary: "temporary file manager",
+  direct: ["tmp <command> [options]"],
+  commands: [{ term: "clean", description: "move all contents to trash, after listing them and asking once" }],
+  options: [{ term: "--older <days>", description: "only what has not been touched for that many days" }],
+  examples: [{ command: "tmp clean --dry-run", note: "list what would be trashed, touch nothing" }],
+}
+
+const groups: HelpSpec = {
+  name: "vault",
+  summary: "secrets in the keychain",
+  see: "vault(1)",
+  examples: [{ command: "vault get GITHUB_TOKEN" }],
+  direct: ["vault get <key>", "vault set <key> <value>"],
+  interactive: [
+    { form: "vault", note: "opens a picker" },
+    { form: "vault get", note: "picks the key" },
+  ],
+  groups: [
+    {
+      title: "Environment",
+      rows: [
+        { term: "VAULT_KEYCHAIN_NAME", description: "keychain to read, default login" },
+        { term: "VAULT_TTL", description: "seconds a value stays cached" },
+      ],
+    },
+    {
+      title: "Exit codes",
+      rows: [
+        { term: "0", description: "found" },
+        { term: "1", description: "not found" },
+        { term: "2", description: "keychain locked" },
+      ],
+    },
+    { title: "Empty", rows: [] },
+  ],
+  commands: [
+    { term: "get", description: "print one secret" },
+    { term: "set", description: "store one secret" },
+  ],
+}
+
+const UTF8 = { LANG: "en_GB.UTF-8" }
+const piped = (spec: HelpSpec, columns = 80, env: Record<string, string> = UTF8) =>
+  renderHelp(spec, { columns, env, stream: { isTTY: false } })
+
+/** The escapes and the middle dot as `cat -v` writes them. */
+const catV = (text: string) => text.replace(/\u001b/g, "^[").replace(/·/g, "M-BM-7")
+
+describe("renderHelp against shui's fixtures", () => {
+  const cases: [string, HelpSpec, number?][] = [
+    ["full.txt", full],
+    [
+      "direct-only.txt",
+      {
+        name: "brew-sync",
+        summary: "install what the Brewfile lists",
+        direct: ["brew-sync [options]", "brew-sync --check"],
+        options: [{ term: "--check", description: "report drift, change nothing" }],
+      },
+    ],
+    ["bare.txt", { name: "now" }],
+    ["bare-no-help-row.txt", { name: "now", noHelpRow: true }],
+    ["groups.txt", groups],
+    [
+      "pipes.txt",
+      {
+        name: "fmt",
+        direct: ["fmt [--mode=a|b] <file>"],
+        options: [
+          { term: "--mode=a|b", description: "a keeps tabs | b turns them into spaces" },
+          { term: "--sep=<char>", description: "column separator, default |" },
+        ],
+        examples: [{ command: "fmt notes.md | pbcopy", note: "pipes stay literal | here too" }],
+      },
+    ],
+    ["wrap-44.txt", wrapped, 44],
+    [
+      "own-help.txt",
+      {
+        name: "tmp",
+        options: [
+          { term: "-y, --yes", description: "do not ask" },
+          { term: "--help, --aide", description: "show this help, in French too" },
+        ],
+      },
+    ],
+    ["no-help-row.txt", { name: "tmp", options: [{ term: "-y, --yes", description: "do not ask" }], noHelpRow: true }],
   ]
-  for (const [name, columns, mode] of cases) {
-    it(`matches deploy.${name}.txt`, async () => {
-      await expect(renderHelp(deploy, { columns, mode })).toMatchFileSnapshot(`./help.golden/deploy.${name}.txt`)
+  for (const [file, spec, columns] of cases) {
+    it(`matches ${file}`, () => {
+      expect(piped(spec, columns)).toBe(fixture(file))
     })
   }
-})
 
-describe("renderHelp layout", () => {
-  it("puts every description at column 26", () => {
-    const row = lines(deploy).find((l) => l.includes("Log every request"))!
-    expect(row.indexOf("Log every request")).toBe(26)
-    expect(row.startsWith("  -v, --verbose")).toBe(true)
+  it("matches full-ascii.txt on a locale that is not UTF-8", () => {
+    expect(piped(full, 80, { LC_ALL: "C" })).toBe(fixture("full-ascii.txt"))
   })
 
-  it("moves a description under a name longer than 22 columns", () => {
-    const all = lines(deploy)
-    const at = all.findIndex((l) => l.includes("--max-parallel-uploads"))
-    expect(all[at]!.trimEnd()).toBe("      --max-parallel-uploads <n>")
-    expect(all[at + 1]!.indexOf("Upload at most")).toBe(26)
-  })
-
-  it("keeps a name of exactly 22 columns on its own line", () => {
-    const spec: HelpSpec = { name: "t", commands: [{ name: "x".repeat(22), description: "Fits" }] }
-    expect(lines(spec)).toContain(`  ${"x".repeat(22)}  Fits`)
-  })
-
-  it("hangs wrapped descriptions under column 26 and never passes 80", () => {
-    const all = lines(deploy, 200)
-    const at = all.findIndex((l) => l.includes("--region"))
-    expect(all[at + 1]!.slice(0, 26).trim()).toBe("")
-    for (const l of all) expect(l.length).toBeLessThanOrEqual(80)
-  })
-
-  it("shifts long-only options by four so the -- align", () => {
-    const all = lines(deploy)
-    expect(all.find((l) => l.includes("--dry-run"))!.indexOf("--")).toBe(6)
-    expect(all.find((l) => l.includes("--verbose"))!.indexOf("--")).toBe(6)
-  })
-
-  it("does not shift when no option has a short form", () => {
-    const spec: HelpSpec = { name: "t", options: [{ name: "--all", description: "Everything" }] }
-    expect(lines(spec)).toContain("  --all                   Everything")
-  })
-
-  it("drops descriptions under the name at indent 6 below 60 columns", () => {
-    const all = lines(deploy, 59)
-    const at = all.findIndex((l) => l.includes("--verbose"))
-    expect(all[at]).toBe("  -v, --verbose")
-    expect(all[at + 1]).toBe("      Log every request")
-  })
-
-  it("orders sections and omits the empty ones", () => {
-    const headings = lines(deploy).filter((l) => /^[A-Z][A-Z ]+$/.test(l))
-    expect(headings).toEqual(["USAGE", "COMMANDS", "ARGUMENTS", "OPTIONS", "EXAMPLES", "ENVIRONMENT", "SEE ALSO"])
-    expect(plain({ name: "t", options: [{ name: "-a", description: "A" }] })).toBe("t\n\nOPTIONS\n  -a                      A\n")
-  })
-
-  it("puts one blank line before each heading and none trailing", () => {
-    const all = lines(deploy)
-    for (const [i, l] of all.entries()) if (/^[A-Z][A-Z ]+$/.test(l)) expect(all[i - 1]).toBe("")
-    expect(plain(deploy).endsWith("\n")).toBe(true)
-    expect(plain(deploy).endsWith("\n\n")).toBe(false)
-    for (const l of all) expect(l).toBe(l.trimEnd())
-  })
-
-  it("normalises descriptions: capital first letter, no final full stop", () => {
-    expect(normaliseDescription("print the  plan.")).toBe("Print the plan")
-    expect(normaliseDescription("wait…")).toBe("Wait…")
-    expect(normaliseDescription("and so on...")).toBe("And so on...")
-    expect(normaliseDescription("--flag stays")).toBe("--flag stays")
-  })
-
-  it("draws no glyphs beyond the text it was given", () => {
-    expect(plain(deploy)).not.toMatch(/[✓✗⚠ℹ●❯▲▼]/u)
+  it("matches full.colour.txt, styled on a 256-colour terminal", () => {
+    const env = { ...UTF8, FORCE_COLOR: "1", TERM: "xterm-256color" }
+    const out = renderHelp(full, { columns: 80, env, stream: { isTTY: false } })
+    expect(catV(out)).toBe(fixture("full.colour.txt"))
   })
 })
 
 describe("renderHelp encoding", () => {
-  const tty = renderHelp(deploy, { columns: 80, mode: "truecolor" })
-  const mono = renderHelp(deploy, { columns: 80, mode: "monochrome" })
+  const ESC = "\u001b["
+  const styled = renderHelp(full, { columns: 80, mode: "ansi256", env: UTF8 })
+  const sixteen = renderHelp(full, { columns: 80, mode: "ansi16", env: UTF8 })
+  const strip = (text: string) => text.replace(/\u001b\[[0-9;]*m/g, "")
 
-  it("paints headings bold in the accent and nothing else in it", () => {
-    expect(tty).toContain(`${ESC}1;38;2;255;140;0mUSAGE${ESC}0m`)
-    expect(tty.split("38;2;255;140;0").length - 1).toBe(7)
+  it("changes no visible character at either depth", () => {
+    expect(strip(styled)).toBe(fixture("full.txt"))
+    expect(strip(sixteen)).toBe(fixture("full.txt"))
   })
 
-  it("draws names bold in the normal colour and placeholders in secondary", () => {
-    expect(tty).toContain(`${ESC}1m--port${ESC}0m ${ESC}38;2;153;153;153m<number>${ESC}0m`)
+  it("spends hue on the name and the headings only, each bold too", () => {
+    const hued = styled.split("\n").filter((line) => line.includes("38;5;"))
+    expect(hued).toHaveLength(5)
+    for (const line of hued) expect(line).toMatch(/38;5;\d+m\u001b\[1m/)
   })
 
-  it("never wraps a description word in an escape", () => {
-    const row = tty.split("\n").find((l) => l.includes("Log every request"))!
-    expect(row.endsWith("Log every request")).toBe(true)
+  it("takes shui's two sixteen-colour forms", () => {
+    expect(sixteen).toContain(`${ESC}33m${ESC}1mtmp${ESC}0m`)
+    expect(sixteen).toContain(`${ESC}0;36m${ESC}1mUsage${ESC}0m`)
   })
 
-  it("underlines see-also links in the link colour", () => {
-    expect(tty).toContain(`${ESC}4;38;2;130;170;255mhttps://kud.io/projects/deploy${ESC}0m`)
+  it("dims the brackets of an optional part and leaves its flag bold", () => {
+    const out = renderHelp({ name: "x", direct: ["x [-d <dir>]"] }, { mode: "ansi256", env: UTF8 })
+    expect(out).toContain(`${ESC}2m[${ESC}0m${ESC}1m-d ${ESC}0m${ESC}2m${ESC}3m<dir>${ESC}0m${ESC}2m]${ESC}0m`)
+  })
+})
+
+describe("renderHelp rules the fixtures leave out", () => {
+  it("leaves a description column under 20 wide unwrapped", () => {
+    const out = piped(
+      { name: "x", options: [{ term: "--a-very-long-option-name=<value>", description: "one two three four five six" }] },
+      40,
+    )
+    expect(out).toContain("  --a-very-long-option-name=<value>  one two three four five six\n")
   })
 
-  it("keeps bold and underline but drops colour under NO_COLOR", () => {
-    expect(mono).toContain(`${ESC}1mUSAGE${ESC}0m`)
-    expect(mono).toContain(`${ESC}4mhttps://kud.io/projects/deploy${ESC}0m`)
-    expect(mono).not.toMatch(/\u001b\[[0-9;]*3[0-9];/)
-    expect(mono).not.toContain("38;")
+  it("wraps at the terminal's width, past 80, and at 80 with none", () => {
+    const long = "a description that is long enough to need a second line once the row reaches eighty columns"
+    const spec: HelpSpec = { name: "x", options: [{ term: "--flag", description: long }], noHelpRow: true }
+    expect(renderHelp(spec, { env: UTF8, stream: { isTTY: false, columns: 200 } })).toContain(`  --flag      ${long}\n`)
+    expect(renderHelp(spec, { env: UTF8, stream: { isTTY: false } })).toContain("once the\n              row reaches")
   })
 
-  it("emits no escapes when piped", () => {
-    expect(plain(deploy)).not.toContain("\u001b")
+  it("does not double a See line that already starts with See", () => {
+    expect(piped({ name: "x", see: "See also: y --help" })).toContain("\nSee also: y --help\n")
+  })
+
+  it("keeps a description as written", () => {
+    expect(piped({ name: "x", options: [{ term: "-a", description: "lower case, with a stop." }] })).toContain(
+      "lower case, with a stop.\n",
+    )
+  })
+
+  it("leaves no trailing space after a term with no description", () => {
+    const out = piped({ name: "x", commands: [{ term: "status" }], noHelpRow: true })
+    expect(out.endsWith("\n  status\n")).toBe(true)
+  })
+
+  it("returns the same lines from layoutHelp for a missing and an 80-column width", () => {
+    expect(layoutHelp(full)).toEqual(layoutHelp(full, { columns: 80 }))
   })
 })
 
 describe("detectHelpColorMode", () => {
-  it("is plain when the stream is not a TTY, whatever the env says", () => {
-    expect(detectHelpColorMode({ isTTY: false }, { COLORTERM: "truecolor" })).toBe("plain")
-  })
-  it("is monochrome when NO_COLOR is set and non-empty", () => {
-    expect(detectHelpColorMode({ isTTY: true }, { NO_COLOR: "1", COLORTERM: "truecolor" })).toBe("monochrome")
-    expect(detectHelpColorMode({ isTTY: true }, { NO_COLOR: "", COLORTERM: "truecolor" })).toBe("truecolor")
-  })
-  it("reads the depth from COLORTERM, then TERM", () => {
-    expect(detectHelpColorMode({ isTTY: true }, { COLORTERM: "24bit" })).toBe("truecolor")
-    expect(detectHelpColorMode({ isTTY: true }, { TERM: "xterm-256color" })).toBe("ansi256")
-    expect(detectHelpColorMode({ isTTY: true }, { TERM: "xterm" })).toBe("ansi16")
-  })
-  it("is what renderHelp uses when no mode is forced", () => {
-    const out = renderHelp(deploy, { stream: { isTTY: true, columns: 80 }, env: { NO_COLOR: "1" } })
-    expect(out).toBe(renderHelp(deploy, { columns: 80, mode: "monochrome" }))
-  })
-})
+  const tty = { isTTY: true }
 
-describe("layoutHelp", () => {
-  it("clamps to 80 columns and treats a missing width as 80", () => {
-    expect(layoutHelp(deploy, 200)).toEqual(layoutHelp(deploy, 80))
-    expect(layoutHelp(deploy, undefined)).toEqual(layoutHelp(deploy, 80))
+  it("is plain when piped, under NO_COLOR and on a dumb terminal", () => {
+    expect(detectHelpColorMode({ isTTY: false }, { COLORTERM: "truecolor" })).toBe("plain")
+    expect(detectHelpColorMode(tty, { NO_COLOR: "1", COLORTERM: "truecolor" })).toBe("plain")
+    expect(detectHelpColorMode(tty, { TERM: "dumb" })).toBe("plain")
+  })
+
+  it("is forced by FORCE_COLOR, over NO_COLOR and a pipe", () => {
+    const env = { FORCE_COLOR: "1", NO_COLOR: "1", TERM: "xterm-256color" }
+    expect(detectHelpColorMode({ isTTY: false }, env)).toBe("ansi256")
+    expect(detectHelpColorMode({ isTTY: false }, { FORCE_COLOR: "1", TERM: "dumb" })).toBe("ansi16")
+  })
+
+  it("reads the depth from the terminal", () => {
+    expect(detectHelpColorMode(tty, { COLORTERM: "truecolor" })).toBe("ansi256")
+    expect(detectHelpColorMode(tty, { TERM: "xterm-256color" })).toBe("ansi256")
+    expect(detectHelpColorMode(tty, { TERM: "xterm" })).toBe("ansi16")
   })
 })
