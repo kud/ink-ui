@@ -881,3 +881,73 @@ describe("secret", () => {
     await expect(timeline.secret("Password")).rejects.toThrow("already ended")
   })
 })
+
+describe("timeline.skip()", () => {
+  it("prints mid-run skipped entries, packs consecutive skips, consumes pending ids, and continues", async () => {
+    const { timeline, stdout } = open({
+      piped: true,
+      title: "Sync",
+      steps: ["a:Check", "b:Upload", "c:Verify", "d:Cleanup"],
+    })
+    await timeline.step("Checked", () => {}, { id: "a" })
+    timeline.skip("Upload", { id: "b", reason: "already up to date" })
+    timeline.skip("Verify", { id: "c" })
+    await timeline.step("Cleaned up", () => {}, { id: "d" })
+    await timeline.end("done", "Synced.")
+    expect(stdout.raw).toBe(
+      [
+        "┌  Sync",
+        "│",
+        "✓  done       Checked",
+        "│",
+        "-  not run    Upload · already up to date",
+        "-  not run    Verify",
+        "│",
+        "✓  done       Cleaned up",
+        "│",
+        "✓  done       Synced.",
+        "",
+      ].join("\n"),
+    )
+  })
+
+  it("packs mid-run skip with trailing pending steps on end()", async () => {
+    const { timeline, stdout } = open({
+      piped: true,
+      title: "Sync",
+      steps: ["a:First", "b:Second"],
+    })
+    timeline.skip("First", { id: "a" })
+    await timeline.end("stopped", "Stopped.")
+    expect(stdout.raw).toBe(
+      [
+        "┌  Sync",
+        "│",
+        "-  not run    First",
+        "-  not run    Second",
+        "│",
+        "✗  stopped    Stopped.",
+        "",
+      ].join("\n"),
+    )
+  })
+
+  it("uses ASCII dash separator when theme glyphs are ascii", async () => {
+    const { timeline, stdout } = open({
+      piped: true,
+      ascii: true,
+      title: "Sync",
+      steps: [],
+    })
+    timeline.skip("Upload", { reason: "offline" })
+    await timeline.end("done", "Done.")
+    expect(stdout.raw).toContain("-  not run    Upload - offline\n")
+  })
+
+  it("refuses to skip after end()", async () => {
+    const { timeline } = open({ piped: true, steps: [] })
+    await timeline.end("done", "Over.")
+    expect(() => timeline.skip("Late")).toThrow("already ended")
+  })
+})
+
