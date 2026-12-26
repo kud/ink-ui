@@ -4,7 +4,7 @@ import { render } from "ink-testing-library"
 import stringWidth from "string-width"
 import { describe, it, expect, vi } from "vitest"
 import { CommandPalette, type PaletteItem } from "./command-palette.js"
-import { fuzzyFilter } from "./fuzzy-filter.js"
+import { fuzzyFilter, matchSegments } from "./fuzzy-filter.js"
 import { colors } from "../tokens.js"
 
 // Under FORCE_COLOR the frame carries escape codes between a glyph and its
@@ -80,9 +80,13 @@ describe("CommandPalette", () => {
   it("shows the placeholder and the grouped tree while idle", () => {
     const frame = plain(render(<StaticHost />).lastFrame())
     expect(frame).toContain("type to search")
-    expect(frame).toMatch(/── DAILY ─/)
-    expect(frame).toMatch(/── SETUP ─/)
-    expect(frame).toMatch(/── DANGER ─/)
+    expect(frame).toMatch(/^│ {2}DAILY +│$/m)
+    expect(frame).toMatch(/^│ {2}SETUP +│$/m)
+    expect(frame).toMatch(/^│ {2}DANGER +│$/m)
+    expect(frame).not.toMatch(/── [A-Z]/)
+    // A blank row parts one group from the next, never the first from the rule.
+    expect(frame).toMatch(/doctor[^\n]*\n│ +│\n│ {2}SETUP/)
+    expect(frame).not.toMatch(/─\s*│\n│ +│\n│ {2}DAILY/)
     expect(frame).toContain("❯ ")
     expect(frame).toMatch(/❯ {3}sync/) // marker cell reserved on every row
     expect(frame).toMatch(/! wipe/)
@@ -94,7 +98,7 @@ describe("CommandPalette", () => {
     stdin.write("co")
     await delay()
     const frame = plain(lastFrame())
-    expect(frame).not.toMatch(/── SETUP ─/)
+    expect(frame).not.toMatch(/SETUP/)
     expect(frame).toContain("❯ config")
     expect(frame).not.toContain("sync")
   })
@@ -123,15 +127,37 @@ describe("CommandPalette", () => {
     expect(onSelect).toHaveBeenCalledWith("doctor")
   })
 
-  it("closes on esc without touching the query", async () => {
+  // esc goes back one level, and a typed query is a level: the first esc
+  // empties it and the palette stays, the second one closes.
+  it("clears a query on esc, and closes only once it is empty", async () => {
     const onClose = vi.fn()
     const { stdin, lastFrame } = render(<StaticHost onClose={onClose} />)
     stdin.write("doc")
     await delay()
+    expect(plain(lastFrame())).not.toContain("sync")
+    stdin.write(ESC)
+    await delay()
+    expect(onClose).not.toHaveBeenCalled()
+    const cleared = plain(lastFrame())
+    expect(cleared).toContain("type to search")
+    expect(cleared).toContain("sync")
+    expect(cleared).toMatch(/^│ {2}DAILY/m)
+    stdin.write("s")
+    await delay()
+    expect(plain(lastFrame())).toMatch(/› s /)
+    stdin.write(ESC)
+    await delay()
     stdin.write(ESC)
     await delay()
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(plain(lastFrame())).toContain("doc")
+  })
+
+  it("closes on the first esc when nothing is typed", async () => {
+    const onClose = vi.fn()
+    const { stdin } = render(<StaticHost onClose={onClose} />)
+    stdin.write(ESC)
+    await delay()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it("derives rows from the query and draws a rich label", async () => {
@@ -209,8 +235,11 @@ describe("CommandPalette", () => {
     )
     expect(overlay).toMatch(/[╭╰]/)
     expect(page).not.toMatch(/[╭╮╰╯│]/)
+    // One cell of margin each side, as inside the border; a page leaves the
+    // right one unpainted, so the rules end at the 49th cell.
     const widths = page.split("\n").map((line) => stringWidth(line))
-    expect(Math.max(...widths)).toBe(50)
+    expect(Math.max(...widths)).toBe(49)
+    expect(page).toMatch(/^ ─{48}$/m)
     expect(page).toContain("sync")
   })
 
@@ -235,10 +264,87 @@ describe("CommandPalette", () => {
         />,
       ).lastFrame(),
     )
-    expect(frame).toContain("1 of 30")
+    // On the footer line, at its right edge, never on a row of its own.
+    expect(frame).toMatch(/esc close +1 of 30 │/)
     expect(frame).not.toContain("item 29")
     const short = plain(render(<StaticHost />).lastFrame())
     expect(short).not.toMatch(/\d+ of \d+/)
+  })
+
+  const grid = (props: Partial<React.ComponentProps<typeof CommandPalette>>) =>
+    plain(
+      render(
+        <CommandPalette
+          items={tree}
+          query=""
+          onQueryChange={() => {}}
+          onSelect={() => {}}
+          frame="none"
+          {...props}
+        />,
+      ).lastFrame(),
+    )
+
+  it("starts every hint in one column when given a title width", () => {
+    const frame = grid({ titleWidth: 10, width: 60 })
+    const columns = frame
+      .split("\n")
+      .filter((line) => /sync|doctor|config|wipe/.test(line))
+      .map((line) => line.search(/pull|check|edit|erase/))
+    expect(columns).toHaveLength(4)
+    expect(new Set(columns).size).toBe(1)
+    expect(frame).toMatch(/sync {8}pull the machine/)
+  })
+
+  it("keeps a row on one line, ending a hint that does not fit in an ellipsis", () => {
+    const long: PaletteItem[] = [
+      {
+        id: "status",
+        title: "status",
+        hint: "Your data situation, backed up, at risk, and what a wipe would take",
+      },
+      { id: "update", title: "update", hint: "Fetch what changed" },
+    ]
+    const frame = grid({ items: long, titleWidth: 8, width: 40 })
+    const rows = frame.split("\n").filter((line) => /status|update|wipe/.test(line))
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toBe(" ❯ status    Your data situation, back…")
+    for (const line of frame.split("\n")) expect(stringWidth(line)).toBeLessThanOrEqual(40)
+    expect(frame).not.toContain("would take")
+  })
+
+  it("sets the trail at the right edge, and drops it under 60 columns", () => {
+    const trailed: PaletteItem[] = [
+      { id: "doctor", title: "doctor", hint: "Check health", trail: "tools" },
+      { id: "docker", title: "docker", hint: "Container settings", trail: "config › apps" },
+    ]
+    const wide = grid({ items: trailed, titleWidth: 8, width: 70 }).split("\n")
+    const doctor = wide.find((line) => line.includes("doctor"))!
+    const docker = wide.find((line) => line.includes("docker"))!
+    expect(doctor).toMatch(/Check health +tools$/)
+    expect(docker).toMatch(/Container settings +config › apps$/)
+    // Both end one cell short of the width: the right margin, which a page
+    // leaves unpainted.
+    expect(stringWidth(doctor)).toBe(69)
+    expect(stringWidth(docker)).toBe(69)
+    const narrow = grid({ items: trailed, titleWidth: 8, width: 45 })
+    expect(narrow).toContain("Container settings")
+    expect(narrow).not.toContain("config › apps")
+    expect(narrow).not.toMatch(/tools/)
+  })
+
+  it("holds the row area at maxRows with frame none, so the footer never moves", () => {
+    const idle = grid({ maxRows: 12, width: 50 }).split("\n")
+    const none = grid({ items: [], query: "zz", message: "no match", maxRows: 12, width: 50 }).split("\n")
+    expect(idle).toHaveLength(none.length)
+    expect(idle).toHaveLength(12 + 4)
+  })
+
+  it("counts the matches against the host's total while a query narrows the list", () => {
+    const idle = grid({ total: 88, width: 60 })
+    expect(idle).toMatch(/esc close +1 of 4$/m)
+    const typed = grid({ items: tree.slice(0, 2), query: "d", total: 88, width: 60 })
+    expect(typed).toMatch(/esc close +2 of 88$/m)
   })
 })
 
@@ -476,17 +582,57 @@ describe("fuzzyFilter", () => {
     expect(fuzzyFilter(tree, "  ")).toEqual(tree)
   })
 
-  it("ranks substring hits above subsequence hits", () => {
-    const ids = fuzzyFilter(tree, "cfg").map((item) => item.id)
-    expect(ids).toEqual(["config"])
-    const mixed = fuzzyFilter(
-      [
-        { id: "a", title: "scaffold" },
-        { id: "b", title: "sca" },
-      ],
-      "sca",
-    ).map((item) => item.id)
-    expect(mixed).toEqual(["a", "b"])
+  // One of each rank, handed over in the reverse of the order they must
+  // come back in.
+  const commands: PaletteItem[] = [
+    { id: "lounge", title: "lounge", hint: "Open the team room" },
+    { id: "tail", title: "tail", hint: "Follow the server log" },
+    { id: "audit", title: "audit", hint: "Who changed what", keywords: ["log"], trail: "log tools" },
+    { id: "changelog", title: "changelog", hint: "What shipped" },
+    { id: "login", title: "login", hint: "Sign in, then log the session" },
+    { id: "log", title: "log", hint: "Print recent events" },
+  ]
+
+  it("ranks the name first: exact, prefix, inside; then keyword, description, letters in order", () => {
+    expect(fuzzyFilter(commands, "log").map((item) => item.id)).toEqual([
+      "log",
+      "login",
+      "changelog",
+      "audit",
+      "tail",
+      "lounge",
+    ])
+    expect(fuzzyFilter(commands, " LOG ").map((item) => item.id)[0]).toBe("log")
+  })
+
+  it("keeps the caller's order inside a rank", () => {
+    const pair = [
+      { id: "docker", title: "docker" },
+      { id: "doctor", title: "doctor" },
+    ]
+    expect(fuzzyFilter(pair, "doc").map((item) => item.id)).toEqual(["docker", "doctor"])
+    expect(fuzzyFilter([...pair].reverse(), "doc").map((item) => item.id)).toEqual(["doctor", "docker"])
+  })
+
+  it("follows letters in order through the name only", () => {
+    expect(fuzzyFilter(tree, "cfg").map((item) => item.id)).toEqual(["config"])
+    const scattered = [
+      { id: "deploy", title: "deploy", hint: "launch on green", keywords: ["lift off, go"] },
+    ]
+    expect(fuzzyFilter(scattered, "log")).toEqual([])
+  })
+
+  it("marks the letters that earned the rank, in the field that earned it", () => {
+    const marks = Object.fromEntries(
+      fuzzyFilter(commands, "log").map((item) => [item.id, item.highlight]),
+    )
+    expect(marks.log).toEqual({ title: [[0, 3]] })
+    expect(marks.login).toEqual({ title: [[0, 3]] })
+    expect(marks.changelog).toEqual({ title: [[6, 9]] })
+    expect(marks.audit).toEqual({ trail: [[0, 3]] })
+    expect(marks.tail).toEqual({ hint: [[18, 21]] })
+    expect(marks.lounge).toEqual({ title: [[0, 2], [4, 5]] })
+    expect(commands.every((item) => item.highlight === undefined)).toBe(true)
   })
 
   it("matches on group, hint and keywords, case-insensitively", () => {
@@ -494,5 +640,31 @@ describe("fuzzyFilter", () => {
     expect(fuzzyFilter(tree, "health").map((i) => i.id)).toEqual(["doctor"])
     const keyed = [{ id: "k", title: "sync", keywords: ["pull", "update"] }]
     expect(fuzzyFilter(keyed, "upd")).toHaveLength(1)
+  })
+})
+
+describe("matchSegments", () => {
+  it("cuts a text into marked and unmarked runs", () => {
+    expect(matchSegments("doctor", [[0, 3]])).toEqual([
+      { text: "doc", marked: true },
+      { text: "tor", marked: false },
+    ])
+    expect(matchSegments("lounge", [[0, 2], [4, 5]])).toEqual([
+      { text: "lo", marked: true },
+      { text: "un", marked: false },
+      { text: "g", marked: true },
+      { text: "e", marked: false },
+    ])
+  })
+
+  it("leaves a text whole without ranges, and clips a range past its end", () => {
+    expect(matchSegments("doctor")).toEqual([{ text: "doctor", marked: false }])
+    expect(matchSegments("Follow the…", [[18, 21]])).toEqual([
+      { text: "Follow the…", marked: false },
+    ])
+    expect(matchSegments("config", [[3, 9]])).toEqual([
+      { text: "con", marked: false },
+      { text: "fig", marked: true },
+    ])
   })
 })

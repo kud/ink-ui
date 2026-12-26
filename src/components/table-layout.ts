@@ -167,10 +167,10 @@ const ELLIPSIS = "…"
 // letter built from combining marks is kept whole or dropped whole — never cut
 // into a broken half — and a double-width glyph that would straddle the edge
 // is dropped rather than spilling a column past it.
-export const truncateLine = (line: string, width: number) => {
+export const truncateLine = (line: string, width: number, ellipsis = ELLIPSIS) => {
   if (width <= 0) return ""
   if (displayWidth(line) <= width) return line
-  const budget = width - stringWidth(ELLIPSIS)
+  const budget = width - stringWidth(ellipsis)
   let used = 0
   let kept = ""
   for (const { segment } of segmenter.segment(line)) {
@@ -179,7 +179,7 @@ export const truncateLine = (line: string, width: number) => {
     kept += segment
     used += cost
   }
-  return kept + ELLIPSIS
+  return kept + ellipsis
 }
 
 export const truncateCell = (value: string, width: number) =>

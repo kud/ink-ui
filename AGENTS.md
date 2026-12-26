@@ -292,7 +292,7 @@ between apps. `⌫` is shown, `esc` implied.
 | Several fields or regions that each take keys, Tab between them | `FocusScope` around them, `FocusRing` per stop; `FocusScope trap` for a dialog over them |
 | A dialog, sheet or menu above the screen | `Layer` (`modal` · `overlay` · `popover`) under one `LayerHost`; gate the screen's own keys on `useLayer` |
 | A footer and a `?` legend from the keys screens declare | `useKeyBindings` on each screen and layer, `KeyHelp` once in the main tree; `KeyLegend` to draw a legend yourself |
-| A launcher — type, pick a row, Enter runs it | `CommandPalette`, mounted as the topmost layer with `useAppKeys` stood down; hand `fuzzyFilter` to `onQueryChange` for a fixed command tree, or derive `items` from the query yourself |
+| A launcher — type, pick a row, Enter runs it | `CommandPalette`, mounted as the topmost layer with `useAppKeys` stood down; hand `fuzzyFilter` to `onQueryChange` for a fixed command tree, or derive `items` from the query yourself; `titleWidth` lines the hints up in a column, `trail` says where a row lives |
 | A persistent key-hints footer | `FooterHints` with `Hint` tuples: `[["↑↓", "move"], ["q", "quit"]]` |
 | Label/value detail rows | `KeyValue` with a shared `labelWidth` so values align |
 | A category label — `epic`, `draft` — that should read as one object | `Pill`, filled and rounded; `Badge` for the bracket form. Never for a reference the reader follows |
@@ -322,6 +322,19 @@ a chord the terminal does deliver and opens the palette from its own
 
 While the palette is open it is the topmost layer: stand `useAppKeys` and the
 host's own hotkeys down with `isActive: false`, and close it from `onClose`.
+`esc` goes back one level there as everywhere: with a query typed it empties
+the query and the palette stays, and only with none does it call `onClose`.
+Say so in the `hints` you pass: `esc clear` while there is a query, `esc
+close` (or `quit`, for a page) once there is none.
+
+A row is one line: the title, the hint, and a `trail` at the right edge for
+where the row lives. A hint that does not fit ends in `…`; under 60 columns
+the trail goes first. `fuzzyFilter` ranks by the name before anything said
+about it — the name is the query, starts with it, holds it; then a keyword or
+the group; then the hint; then the name's letters in order — and keeps your
+order inside a rank, so ties are yours to settle by the order you pass. It
+returns each row with the cells that earned its rank, and the palette draws
+them underlined and bold: a match is a shape and a weight, never a tint.
 
 The palette's `message` is the one line drawn where the rows would be when
 there are none. A string is muted: what the query did not find, what is not
@@ -475,8 +488,9 @@ label plus two caps.
 colourblind reader cannot see the hue, a piped terminal has no colour at all,
 and a test frame carries no escape codes — so a state that lives only in a
 tint is a state nobody can test for. `SelectableRow` marks the active row with
-`❯` *and* bold; `Tabs` marks the active tab by the presence of its underline,
-not its hue; `Panel` gains a ● when focused; every `StatusMessage` leads with
+`❯` *and* bold; `CommandPalette` underlines the letters a query matched as
+well as bolding them; `Tabs` marks the active tab by the presence of its
+underline, not its hue; `Panel` gains a ● when focused; every `StatusMessage` leads with
 its glyph; a pill's word carries the meaning. Hold that line in anything you
 add.
 
