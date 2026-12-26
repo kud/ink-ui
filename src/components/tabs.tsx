@@ -1,14 +1,14 @@
-import React from "react";
-import { Box, Text, useStdout } from "ink";
-import stringWidth from "string-width";
-import { glyph } from "@kud/glyphs";
-import { ambientTheme, useTheme } from "../theme/theme-provider.js";
-import type { Theme } from "../theme/theme.js";
-import { Pill, pillStyle } from "./pill.js";
+import React from "react"
+import { Box, Text, useStdout } from "ink"
+import stringWidth from "string-width"
+import { glyph } from "@kud/glyphs"
+import { ambientTheme, useTheme } from "../theme/theme-provider.js"
+import type { Theme } from "../theme/theme.js"
+import { Pill, pillStyle } from "./pill.js"
 
 export type TabItem<T extends string = string> = {
-  value: T;
-  label: string;
+  value: T
+  label: string
   /**
    * A single glyph drawn between the `marker` gutter and the label, one space
    * before the label — a Nerd Font char, a geometric shape, whatever names the
@@ -25,7 +25,7 @@ export type TabItem<T extends string = string> = {
    * `width`, an inactive tab with an icon drops its label and renders `icon
    * count`. Omit it and the tab never folds.
    */
-  icon?: string;
+  icon?: string
   /**
    * How many things the tab holds, drawn as a soft chip beside the label — no
    * parentheses. `null` means "not known yet" and draws a chip holding `–`,
@@ -33,7 +33,7 @@ export type TabItem<T extends string = string> = {
    * shift when the real numbers land. Omit it for a tab with no count. With
    * `NO_COLOR` the chip falls back to the parenthesised `(–)` form.
    */
-  count?: number | null;
+  count?: number | null
   /**
    * A marker drawn immediately before the label, in its own colour.
    *
@@ -50,8 +50,8 @@ export type TabItem<T extends string = string> = {
    * Animating one costs nothing: the cell is already reserved, so a caller
    * cycling the glyph or the colour per frame moves no layout at all.
    */
-  marker?: string;
-  markerColor?: string;
+  marker?: string
+  markerColor?: string
   /**
    * The true size of what `count` is a window onto, drawn inside the count's
    * own chip as `count/total` — one chip, never two.
@@ -77,13 +77,13 @@ export type TabItem<T extends string = string> = {
    * Omit it when the count IS the whole, so one number keeps meaning "complete"
    * and two always mean "you are looking at a sample".
    */
-  total?: number;
+  total?: number
   /**
    * Optional group name. A divider is drawn between tabs whose group value
    * changes. Tabs with no group, or the same group as their neighbour, render
    * without a divider.
    */
-  group?: string;
+  group?: string
   /**
    * How many things in this tab warn, drawn inside the count chip after the
    * count as the warning mark and the number, in the warning colour:
@@ -103,12 +103,12 @@ export type TabItem<T extends string = string> = {
    * from the label. It stays when the tab folds, since it is the reason to open
    * that tab.
    */
-  warning?: number;
-};
+  warning?: number
+}
 
 type TabsProps<T extends string> = {
-  active: T;
-  items: TabItem<T>[];
+  active: T
+  items: TabItem<T>[]
   /**
    * The width the strip may spend. Defaults to the terminal's columns; when
    * that is unknown — piped output, a captured stdout — the strip never folds,
@@ -124,17 +124,17 @@ type TabsProps<T extends string> = {
    * to its active tab between `‹ ›`, with `tab 1 of 7` at the right edge and
    * every other tab that warns named beside it. See `collapsedTrailOf`.
    */
-  width?: number;
-};
+  width?: number
+}
 
 /** Columns between one tab and the next, on both rows. They must agree. */
-const GAP = 2;
+const GAP = 2
 
 /** A count not yet known, folded without chips: the dash alone, without the pending width. */
-const pendingDash = (theme: Theme) => (theme.icons === "ascii" ? "-" : "–");
+const pendingDash = (theme: Theme) => (theme.icons === "ascii" ? "-" : "–")
 
 /** Divider rendered between groups: a single pipe. The Box gap={GAP} adds 2 spaces on each side. */
-const DIVIDER_WIDTH = 1;
+const DIVIDER_WIDTH = 1
 
 /**
  * Whether counts draw as chips. Not without colour (`NO_COLOR`, `plain`), not
@@ -143,11 +143,11 @@ const DIVIDER_WIDTH = 1;
  * same two columns.
  */
 const chipsFor = (theme: Theme): boolean =>
-  theme.icons !== "ascii" && theme.tonalColors.muted.fill !== undefined;
+  theme.icons !== "ascii" && theme.tonalColors.muted.fill !== undefined
 
 /** The warning mark inside a chip: the Nerd Font glyph, or `!` in ASCII. */
 const warningMark = (theme: Theme): string =>
-  theme.icons === "ascii" ? theme.glyphs.warning : glyph("warning");
+  theme.icons === "ascii" ? theme.glyphs.warning : glyph("warning")
 
 /**
  * The count chip's fill for `isActive` — the tonal pill's own fill, rest
@@ -159,7 +159,7 @@ export const tabCountChipFill = (
   isActive: boolean,
   theme: Theme = ambientTheme(),
 ): string | undefined =>
-  pillStyle(isActive ? "accent" : "muted", "tonal", isActive, theme).fill;
+  pillStyle(isActive ? "accent" : "muted", "tonal", isActive, theme).fill
 
 /**
  * The count run's style for `isActive`: the number inked on its chip fill —
@@ -177,13 +177,13 @@ export const tabCountStyle = (
     "tonal",
     isActive,
     theme,
-  );
+  )
   return {
     bold: style.bold,
     color: style.ink,
     backgroundColor: style.fill,
-  };
-};
+  }
+}
 
 // The number (or fraction, or pending dash) drawn inside the count chip —
 // without caps, parens or the separating space. A fraction stays ONE chip:
@@ -195,11 +195,12 @@ const countContentOf = <T extends string>(
   item: TabItem<T>,
   theme: Theme,
 ): string | undefined => {
-  if (item.count === undefined) return undefined;
-  if (item.count === null) return chipsFor(theme) ? " –" : pendingDash(theme);
-  if (item.total === undefined) return String(item.count);
-  return `${item.count}/${item.total}`;
-};
+  if (item.count === undefined) return undefined
+  if (item.count === null)
+    return chipsFor(theme) ? " –" : pendingDash(theme)
+  if (item.total === undefined) return String(item.count)
+  return `${item.count}/${item.total}`
+}
 
 // The tail drawn after the label, separating space included: a soft chip —
 // left cap, content, right cap — exactly the way `Pill` draws one, the two caps
@@ -207,7 +208,7 @@ const countContentOf = <T extends string>(
 // NO_COLOR the caps would be drawing the outline of a fill that is not there,
 // so the tail falls back to the parenthesised form it replaces, as plain runs.
 const chipTailOf = (content: string): string =>
-  ` ${glyph("plCapLeft")}${content}${glyph("plCapRight")}`;
+  ` ${glyph("plCapLeft")}${content}${glyph("plCapRight")}`
 
 // The full text of a tab, split for its runs: the label part (icon included)
 // and the count tail. The icon lives in the label part, not in a second gutter
@@ -221,12 +222,12 @@ const fullPartsOf = <T extends string>(
   theme: Theme,
 ): [string, string] => {
   const head =
-    item.icon === undefined ? item.label : `${item.icon} ${item.label}`;
-  const content = chipContentOf(item, theme);
-  if (content === undefined) return [head, ""];
-  if (!chipsFor(theme)) return [head, ` (${content})`];
-  return [head, chipTailOf(content)];
-};
+    item.icon === undefined ? item.label : `${item.icon} ${item.label}`
+  const content = chipContentOf(item, theme)
+  if (content === undefined) return [head, ""]
+  if (!chipsFor(theme)) return [head, ` (${content})`]
+  return [head, chipTailOf(content)]
+}
 
 /**
  * Whether a strip priced at `fullWidth` folds itself into `availableWidth`.
@@ -244,7 +245,7 @@ const fullPartsOf = <T extends string>(
 export const shouldFoldTabs = (
   fullWidth: number,
   availableWidth: number | undefined,
-): boolean => availableWidth !== undefined && fullWidth > availableWidth;
+): boolean => availableWidth !== undefined && fullWidth > availableWidth
 
 /**
  * Whether the strip gives up on showing every tab and collapses to the active
@@ -260,10 +261,10 @@ export const shouldCollapseTabs = (
   availableWidth: number | undefined,
   tabCount: number,
 ): boolean =>
-  tabCount > 1 && availableWidth !== undefined && stripWidth > availableWidth;
+  tabCount > 1 && availableWidth !== undefined && stripWidth > availableWidth
 
 /** A tab named in the collapsed trail because it warns. */
-export type CollapsedWarning = { label: string; warning: number };
+export type CollapsedWarning = { label: string; warning: number }
 
 /**
  * What the collapsed strip says at its right edge: where the reader is, then
@@ -286,7 +287,7 @@ export const collapsedTrailOf = (
   room: number,
   mark: string,
 ): { position: string; named: CollapsedWarning[]; unnamed: number } => {
-  const places = [`tab ${index} of ${count}`, `${index} of ${count}`];
+  const places = [`tab ${index} of ${count}`, `${index} of ${count}`]
   const fits = (position: string, named: number): boolean =>
     stringWidth(
       collapsedTrailText(
@@ -295,32 +296,32 @@ export const collapsedTrailOf = (
         warnings.length - named,
         mark,
       ),
-    ) <= room;
+    ) <= room
   const trail = (position: string, named: number) => ({
     position,
     named: warnings.slice(0, named),
     unnamed: warnings.length - named,
-  });
+  })
   for (let named = warnings.length; named >= 0; named--)
     for (const position of places)
-      if (fits(position, named)) return trail(position, named);
+      if (fits(position, named)) return trail(position, named)
   // With a warning to carry, the place gives way before the warning does:
   // `QA ⚠ 1` says more than `3 of 7`.
   if (warnings.length > 0)
     for (let named = warnings.length; named >= 0; named--)
-      if (fits("", named)) return trail("", named);
-  const position = places.find((text) => stringWidth(text) <= room) ?? "";
-  return { position, named: [], unnamed: 0 };
-};
+      if (fits("", named)) return trail("", named)
+  const position = places.find((text) => stringWidth(text) <= room) ?? ""
+  return { position, named: [], unnamed: 0 }
+}
 
 /** The dot between the parts of the collapsed trail, spaces included. */
-const TRAIL_DOT = " · ";
+const TRAIL_DOT = " · "
 
 /** What is said for the warning tabs that found no room to be named. */
 const unnamedTextOf = (unnamed: number, named: number, mark: string): string =>
   named > 0
     ? `+${unnamed} ${mark}`
-    : `${mark} ${unnamed} ${unnamed === 1 ? "tab" : "tabs"}`;
+    : `${mark} ${unnamed} ${unnamed === 1 ? "tab" : "tabs"}`
 
 // The trail as one string, for measuring: byte for byte what the runs draw.
 const collapsedTrailText = (
@@ -333,7 +334,7 @@ const collapsedTrailText = (
     ...(position ? [position] : []),
     ...named.map((tab) => `${tab.label} ${mark} ${tab.warning}`),
     ...(unnamed > 0 ? [unnamedTextOf(unnamed, named.length, mark)] : []),
-  ].join(TRAIL_DOT);
+  ].join(TRAIL_DOT)
 
 /**
  * The label run's style for `isActive`: bold in the accent when on, dim when
@@ -348,13 +349,13 @@ export const tabLabelStyle = (
   bold: isActive,
   color: isActive ? theme.colors.accent : undefined,
   dimColor: !isActive,
-});
+})
 
 // The full text of a tab, for measuring the strip: the two parts joined, byte
 // for byte what the runs draw. The caps are real glyphs of width one, so the
 // measured width is the drawn width — two caps for two parens.
 const fullTextOf = <T extends string>(item: TabItem<T>, theme: Theme): string =>
-  fullPartsOf(item, theme).join("");
+  fullPartsOf(item, theme).join("")
 
 // The warning's part of the chip, separating space included, or nothing at
 // all: the mark, a space, the number. The same text in both the full and the
@@ -362,7 +363,7 @@ const fullTextOf = <T extends string>(item: TabItem<T>, theme: Theme): string =>
 const warningTextOf = <T extends string>(
   item: TabItem<T>,
   theme: Theme,
-): string => (item.warning ? ` ${warningMark(theme)} ${item.warning}` : "");
+): string => (item.warning ? ` ${warningMark(theme)} ${item.warning}` : "")
 
 // What the chip holds: the count, then the warning in the same chip. It sat
 // after the chip until 2026-11-02, where the bare figure read as loose text in
@@ -373,11 +374,11 @@ const chipContentOf = <T extends string>(
   item: TabItem<T>,
   theme: Theme,
 ): string | undefined => {
-  const count = countContentOf(item, theme);
-  const warning = warningTextOf(item, theme);
-  if (!warning) return count;
-  return count === undefined ? warning.trimStart() : count + warning;
-};
+  const count = countContentOf(item, theme)
+  const warning = warningTextOf(item, theme)
+  if (!warning) return count
+  return count === undefined ? warning.trimStart() : count + warning
+}
 
 // An inactive icon tab with nowhere to sit, split the same way: the label
 // goes, the icon and the chip stay — one space between icon and chip, the same
@@ -389,24 +390,24 @@ const foldedPartsOf = <T extends string>(
   item: TabItem<T>,
   theme: Theme,
 ): [string, string] => {
-  const icon = item.icon ?? "";
-  const content = chipContentOf(item, theme);
-  if (content === undefined) return [icon, ""];
+  const icon = item.icon ?? ""
+  const content = chipContentOf(item, theme)
+  if (content === undefined) return [icon, ""]
   if (!chipsFor(theme))
     return [
       icon,
       item.count === null
         ? ` ${pendingDash(theme)}${warningTextOf(item, theme)}`
         : ` ${content}`,
-    ];
-  return [icon, chipTailOf(content)];
-};
+    ]
+  return [icon, chipTailOf(content)]
+}
 
 // The folded text, for measuring: the two parts joined.
 const foldedTextOf = <T extends string>(
   item: TabItem<T>,
   theme: Theme,
-): string => foldedPartsOf(item, theme).join("");
+): string => foldedPartsOf(item, theme).join("")
 
 // The count chip with the warning inside it: the tab's own tonal fill and caps,
 // exactly as `Pill` draws them, but two inks on the one fill, which `Pill`'s
@@ -418,18 +419,18 @@ const WarnedChip = ({
   warning,
   isActive,
 }: {
-  count: string | undefined;
-  warning: number;
-  isActive: boolean;
+  count: string | undefined
+  warning: number
+  isActive: boolean
 }) => {
-  const theme = useTheme();
-  const colors = theme.colors;
+  const theme = useTheme()
+  const colors = theme.colors
   const style = pillStyle(
     isActive ? "accent" : "muted",
     "tonal",
     isActive,
     theme,
-  );
+  )
   return (
     <Text>
       <Text color={style.fill}>{glyph("plCapLeft")}</Text>
@@ -450,8 +451,8 @@ const WarnedChip = ({
       </Text>
       <Text color={style.fill}>{glyph("plCapRight")}</Text>
     </Text>
-  );
-};
+  )
+}
 
 // The active tab is marked by an underline (border-bottom) under it, in the
 // accent colour; inactive tabs get none. The underline's presence — not its
@@ -464,18 +465,18 @@ export const Tabs = <T extends string>({
   items,
   width,
 }: TabsProps<T>) => {
-  const theme = useTheme();
-  const colors = theme.colors;
-  const chips = chipsFor(theme);
-  const { stdout } = useStdout();
+  const theme = useTheme()
+  const colors = theme.colors
+  const chips = chipsFor(theme)
+  const { stdout } = useStdout()
   // Ink 8 types stdout as a plain stream; only a TTY carries `columns`, and
   // anything else must leave the width unknown rather than guess one.
   const availableWidth =
-    width ?? (stdout as { columns?: number } | undefined)?.columns;
+    width ?? (stdout as { columns?: number } | undefined)?.columns
 
   const cells = items.map((item) => {
-    const [fullLabel, fullTail] = fullPartsOf(item, theme);
-    const [foldedLabel, foldedTail] = foldedPartsOf(item, theme);
+    const [fullLabel, fullTail] = fullPartsOf(item, theme)
+    const [foldedLabel, foldedTail] = foldedPartsOf(item, theme)
     return {
       key: item.value,
       marker: item.marker ?? "",
@@ -491,23 +492,22 @@ export const Tabs = <T extends string>({
       hasIcon: item.icon !== undefined,
       isActive: item.value === active,
       group: item.group,
-    };
-  });
+    }
+  })
 
   // Build a flat render list: tabs and dividers between groups.
   // A divider is inserted BEFORE a tab whose group differs from the previous tab.
   type RenderItem =
-    | { type: "tab"; cell: (typeof cells)[number] }
-    | { type: "divider" };
+    { type: "tab"; cell: (typeof cells)[number] } | { type: "divider" }
 
-  const renderItems: RenderItem[] = [];
+  const renderItems: RenderItem[] = []
   for (let i = 0; i < cells.length; i++) {
-    const prevGroup = i > 0 ? cells[i - 1].group : undefined;
-    const currGroup = cells[i].group;
+    const prevGroup = i > 0 ? cells[i - 1].group : undefined
+    const currGroup = cells[i].group
     if (i > 0 && currGroup !== prevGroup) {
-      renderItems.push({ type: "divider" });
+      renderItems.push({ type: "divider" })
     }
-    renderItems.push({ type: "tab", cell: cells[i] });
+    renderItems.push({ type: "tab", cell: cells[i] })
   }
 
   // Price the whole strip as drawn whole — marker gutters, icons, labels,
@@ -515,7 +515,7 @@ export const Tabs = <T extends string>({
   // it does not fit its width. No fixed breakpoint: the strip folds exactly
   // when its own measured width says it must.
   const cellWidth = (marker: string, text: string) =>
-    stringWidth(marker) + stringWidth(text);
+    stringWidth(marker) + stringWidth(text)
   const fullWidth =
     renderItems.reduce(
       (sum, item) =>
@@ -525,9 +525,9 @@ export const Tabs = <T extends string>({
           : cellWidth(item.cell.marker, item.cell.fullText)),
       0,
     ) +
-    GAP * Math.max(0, renderItems.length - 1);
+    GAP * Math.max(0, renderItems.length - 1)
 
-  const folded = shouldFoldTabs(fullWidth, availableWidth);
+  const folded = shouldFoldTabs(fullWidth, availableWidth)
   const foldedWidth =
     renderItems.reduce(
       (sum, item) =>
@@ -542,13 +542,13 @@ export const Tabs = <T extends string>({
             )),
       0,
     ) +
-    GAP * Math.max(0, renderItems.length - 1);
-  const activeCell = cells.find((cell) => cell.isActive);
+    GAP * Math.max(0, renderItems.length - 1)
+  const activeCell = cells.find((cell) => cell.isActive)
   const collapsed =
     activeCell !== undefined &&
-    shouldCollapseTabs(foldedWidth, availableWidth, cells.length);
+    shouldCollapseTabs(foldedWidth, availableWidth, cells.length)
   const textOf = (cell: (typeof cells)[number]) =>
-    folded && !cell.isActive && cell.hasIcon ? cell.foldedText : cell.fullText;
+    folded && !cell.isActive && cell.hasIcon ? cell.foldedText : cell.fullText
 
   // The rule goes under the LABEL — icon, space and label together — and the
   // marker sits in a gutter outside it, and the count chip outside that.
@@ -569,39 +569,39 @@ export const Tabs = <T extends string>({
   // The gutter AND the chip are still measured: `x` advances past the whole
   // cell — gutter, label, chip, gap — so the rule's start lands in the active
   // tab's own column even when earlier tabs carry chips of their own.
-  const gutterOf = (cell: (typeof cells)[number]) => stringWidth(cell.marker);
+  const gutterOf = (cell: (typeof cells)[number]) => stringWidth(cell.marker)
   const labelOf = (cell: (typeof cells)[number]) =>
     stringWidth(
       folded && !cell.isActive && cell.hasIcon
         ? cell.foldedLabel
         : cell.fullLabel,
-    );
+    )
 
   // Where the rule sits: the column the active label starts in, and how wide that
   // label is. Accumulated left to right, charging the same GAP the label row's own
   // `gap` puts between cells — the two rows have to agree to the column or the
   // rule drifts off its word. Dividers are also items in the Box gap, so they
   // consume their width plus GAP like any other item.
-  let x = 0;
-  let rule = { start: 0, width: 0 };
+  let x = 0
+  let rule = { start: 0, width: 0 }
   for (const item of renderItems) {
     if (item.type === "tab") {
       if (item.cell.isActive)
-        rule = { start: x + gutterOf(item.cell), width: labelOf(item.cell) };
-      x += gutterOf(item.cell) + stringWidth(textOf(item.cell)) + GAP;
+        rule = { start: x + gutterOf(item.cell), width: labelOf(item.cell) }
+      x += gutterOf(item.cell) + stringWidth(textOf(item.cell)) + GAP
     } else {
-      x += DIVIDER_WIDTH + GAP;
+      x += DIVIDER_WIDTH + GAP
     }
   }
 
   if (collapsed && availableWidth !== undefined) {
-    const ascii = theme.icons === "ascii";
-    const [previous, next] = ascii ? ["<", ">"] : ["‹", "›"];
-    const mark = warningMark(theme);
+    const ascii = theme.icons === "ascii"
+    const [previous, next] = ascii ? ["<", ">"] : ["‹", "›"]
+    const mark = warningMark(theme)
     // `‹ `, the tab as it draws in the full strip, ` ›`.
     const tabWidth =
-      stringWidth(activeCell.marker) + stringWidth(activeCell.fullText);
-    const leftWidth = 2 + tabWidth + 2;
+      stringWidth(activeCell.marker) + stringWidth(activeCell.fullText)
+    const leftWidth = 2 + tabWidth + 2
     const trail = collapsedTrailOf(
       cells.indexOf(activeCell) + 1,
       cells.length,
@@ -610,7 +610,7 @@ export const Tabs = <T extends string>({
         .map((item) => ({ label: item.label, warning: item.warning ?? 0 })),
       availableWidth - leftWidth - GAP,
       mark,
-    );
+    )
     // The place, each named tab, then the count of the unnamed: the same parts,
     // in the same order, as `collapsedTrailText` measured.
     const trailParts = [
@@ -631,7 +631,7 @@ export const Tabs = <T extends string>({
             </Text>,
           ]
         : []),
-    ];
+    ]
     return (
       <Box flexDirection="column" aria-role="tablist" width={availableWidth}>
         <Box justifyContent="space-between">
@@ -714,7 +714,7 @@ export const Tabs = <T extends string>({
           </Text>
         </Box>
       </Box>
-    );
+    )
   }
 
   return (
@@ -728,12 +728,12 @@ export const Tabs = <T extends string>({
                   {theme.glyphs.divider}
                 </Text>
               </Box>
-            );
+            )
           }
-          const cell = item.cell;
-          const isFolded = folded && !cell.isActive && cell.hasIcon;
-          const labelText = isFolded ? cell.foldedLabel : cell.fullLabel;
-          const tailText = isFolded ? cell.foldedTail : cell.fullTail;
+          const cell = item.cell
+          const isFolded = folded && !cell.isActive && cell.hasIcon
+          const labelText = isFolded ? cell.foldedLabel : cell.fullLabel
+          const tailText = isFolded ? cell.foldedTail : cell.fullTail
           return (
             <Box
               key={cell.key}
@@ -778,7 +778,7 @@ export const Tabs = <T extends string>({
                 )
               ) : null}
             </Box>
-          );
+          )
         })}
       </Box>
       {/* One positioned string rather than a run per cell, so the leading blanks
@@ -791,5 +791,5 @@ export const Tabs = <T extends string>({
         </Text>
       </Box>
     </Box>
-  );
-};
+  )
+}

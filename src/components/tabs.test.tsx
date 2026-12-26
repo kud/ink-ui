@@ -1,8 +1,8 @@
-import React from "react";
-import { render } from "ink-testing-library";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import stringWidth from "string-width";
-import { glyph } from "@kud/glyphs";
+import React from "react"
+import { render } from "ink-testing-library"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import stringWidth from "string-width"
+import { glyph } from "@kud/glyphs"
 import {
   Tabs,
   shouldFoldTabs,
@@ -11,8 +11,8 @@ import {
   tabLabelStyle,
   tabCountStyle,
   tabCountChipFill,
-} from "./tabs.js";
-import { colors } from "../tokens.js";
+} from "./tabs.js"
+import { colors } from "../tokens.js"
 
 /*
  * The runner is not a TTY, so the frame carries no escape codes and two runs
@@ -22,55 +22,55 @@ import { colors } from "../tokens.js";
  * split is asserted on props and the frames stay what the user sees.
  */
 vi.mock("ink", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("ink")>();
-  const React = await import("react");
-  const store = globalThis as unknown as { __inkTextCalls: unknown[] };
-  store.__inkTextCalls = [];
+  const actual = await importOriginal<typeof import("ink")>()
+  const React = await import("react")
+  const store = globalThis as unknown as { __inkTextCalls: unknown[] }
+  store.__inkTextCalls = []
   return {
     ...actual,
     Text: (props: any) => {
-      store.__inkTextCalls.push(props);
-      return React.createElement(actual.Text, props);
+      store.__inkTextCalls.push(props)
+      return React.createElement(actual.Text, props)
     },
-  };
-});
+  }
+})
 
-type TextCall = Record<string, any>;
+type TextCall = Record<string, any>
 
 const textCalls = () =>
-  (globalThis as unknown as { __inkTextCalls: TextCall[] }).__inkTextCalls;
+  (globalThis as unknown as { __inkTextCalls: TextCall[] }).__inkTextCalls
 
 beforeEach(() => {
-  textCalls().length = 0;
-});
+  textCalls().length = 0
+})
 
 afterEach(() => {
-  delete process.env["NO_COLOR"];
-});
+  delete process.env["NO_COLOR"]
+})
 
 const items = [
   { value: "open", label: "Open", count: 3 },
   { value: "done", label: "Done" },
-];
+]
 
-const CAP_L = glyph("plCapLeft");
-const CAP_R = glyph("plCapRight");
-const chip = (content: string) => `${CAP_L}${content}${CAP_R}`;
+const CAP_L = glyph("plCapLeft")
+const CAP_R = glyph("plCapRight")
+const chip = (content: string) => `${CAP_L}${content}${CAP_R}`
 
 describe("Tabs", () => {
   it("renders every tab label", () => {
-    const { lastFrame } = render(<Tabs active="open" items={items} />);
-    expect(lastFrame()).toContain("Open");
-    expect(lastFrame()).toContain("Done");
-  });
+    const { lastFrame } = render(<Tabs active="open" items={items} />)
+    expect(lastFrame()).toContain("Open")
+    expect(lastFrame()).toContain("Done")
+  })
 
   it("draws the count as a chip, not parentheses", () => {
-    const { lastFrame } = render(<Tabs active="open" items={items} />);
-    const frame = lastFrame() ?? "";
-    expect(frame).toContain(`Open ${chip("3")}`);
-    expect(frame).not.toContain("(");
-    expect(frame).not.toContain(")");
-  });
+    const { lastFrame } = render(<Tabs active="open" items={items} />)
+    const frame = lastFrame() ?? ""
+    expect(frame).toContain(`Open ${chip("3")}`)
+    expect(frame).not.toContain("(")
+    expect(frame).not.toContain(")")
+  })
 
   /*
    * Two caps stand in for two parens, so a tab prices exactly as before: label
@@ -84,13 +84,11 @@ describe("Tabs", () => {
           active="open"
           items={[{ value: "open", label: "Open", count: 3 }]}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toBe(`Open ${chip("3")}\n────`);
-    expect(stringWidth(`Open ${chip("3")}`)).toBe("Open (3)".length);
-    expect(stringWidth(`Issues ${chip("20/97")}`)).toBe(
-      "Issues (20/97)".length,
-    );
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toBe(`Open ${chip("3")}\n────`)
+    expect(stringWidth(`Open ${chip("3")}`)).toBe("Open (3)".length)
+    expect(stringWidth(`Issues ${chip("20/97")}`)).toBe("Issues (20/97)".length)
+  })
 
   /*
    * One number means the tab is whole; two mean you are looking at a sample.
@@ -104,17 +102,17 @@ describe("Tabs", () => {
         active="issues"
         items={[{ value: "issues", label: "Issues", count: 20, total: 97 }]}
       />,
-    );
-    const frame = lastFrame() ?? "";
-    expect(frame).toContain(`Issues ${chip("20/97")}`);
-    expect(frame).not.toContain("(");
-    const runs = textCalls();
+    )
+    const frame = lastFrame() ?? ""
+    expect(frame).toContain(`Issues ${chip("20/97")}`)
+    expect(frame).not.toContain("(")
+    const runs = textCalls()
     expect(
       runs.filter(
         (p) => typeof p.children === "string" && p.children.includes("/"),
       ),
-    ).toHaveLength(1);
-  });
+    ).toHaveLength(1)
+  })
 
   it("keeps a bare count when nothing is hidden", () => {
     const { lastFrame } = render(
@@ -122,11 +120,11 @@ describe("Tabs", () => {
         active="mine"
         items={[{ value: "mine", label: "Mine", count: 8 }]}
       />,
-    );
-    const frame = lastFrame() ?? "";
-    expect(frame).toContain(`Mine ${chip("8")}`);
-    expect(frame).not.toContain("/");
-  });
+    )
+    const frame = lastFrame() ?? ""
+    expect(frame).toContain(`Mine ${chip("8")}`)
+    expect(frame).not.toContain("/")
+  })
 
   it("stops the underline under the label, never under the chip", () => {
     // The chip says how much the tab holds — a second answer — so the rule
@@ -137,38 +135,38 @@ describe("Tabs", () => {
         active="issues"
         items={[{ value: "issues", label: "Issues", count: 20, total: 97 }]}
       />,
-    );
-    const frame = lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(rules).toBe("─".repeat("Issues".length));
-    expect(labels!.indexOf("Issues")).toBe(rules!.indexOf("─"));
-  });
+    )
+    const frame = lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(rules).toBe("─".repeat("Issues".length))
+    expect(labels!.indexOf("Issues")).toBe(rules!.indexOf("─"))
+  })
 
   it("underlines the active label only", () => {
-    const { lastFrame } = render(<Tabs active="open" items={items} />);
+    const { lastFrame } = render(<Tabs active="open" items={items} />)
     // The active label "Open" is 4 chars; the chip beside it is not underlined.
-    const [labels, rules] = (lastFrame() ?? "").split("\n");
-    expect(rules).toBe("─".repeat("Open".length));
-    expect(labels!.indexOf("Open")).toBe(rules!.indexOf("─"));
-  });
+    const [labels, rules] = (lastFrame() ?? "").split("\n")
+    expect(rules).toBe("─".repeat("Open".length))
+    expect(labels!.indexOf("Open")).toBe(rules!.indexOf("─"))
+  })
 
   it("underlines only the active tab, not the others", () => {
     // With "Done" (4 chars) active, the only underline run is 4 dashes; the
     // absence of any other run proves "Open" plus its chip is not underlined.
-    const { lastFrame } = render(<Tabs active="done" items={items} />);
-    const frame = lastFrame() ?? "";
-    expect(frame).toContain("─".repeat("Done".length));
-    expect(frame).not.toContain("─".repeat("Open".length + 1));
-  });
+    const { lastFrame } = render(<Tabs active="done" items={items} />)
+    const frame = lastFrame() ?? ""
+    expect(frame).toContain("─".repeat("Done".length))
+    expect(frame).not.toContain("─".repeat("Open".length + 1))
+  })
 
   it("keeps later tabs lined up past the active chip", () => {
     // `x` advances past the whole cell — label, chip, gap — so the second tab
     // sits exactly where it would beside a chipless first.
     const lineOf = (frame: string) =>
-      frame.split("\n").find((l) => l.includes("Done")) ?? "";
+      frame.split("\n").find((l) => l.includes("Done")) ?? ""
     const withChip = lineOf(
       render(<Tabs active="open" items={items} />).lastFrame() ?? "",
-    );
+    )
     const withoutChip = lineOf(
       render(
         <Tabs
@@ -179,12 +177,12 @@ describe("Tabs", () => {
           ]}
         />,
       ).lastFrame() ?? "",
-    );
+    )
     expect(withChip.indexOf("Done")).toBe(
       withoutChip.indexOf("Done") + stringWidth(` ${chip("3")}`),
-    );
-  });
-});
+    )
+  })
+})
 
 /*
  * A marker exists so a caller can say something about a tab without moving the
@@ -203,13 +201,13 @@ describe("Tabs markers", () => {
       markerColor: "red",
     },
     { value: "done", label: "Done", marker: "  " },
-  ];
+  ]
 
   it("draws the marker before its label", () => {
     const frame =
-      render(<Tabs active="open" items={marked} />).lastFrame() ?? "";
-    expect(frame).toContain(`● Open ${chip("3")}`);
-  });
+      render(<Tabs active="open" items={marked} />).lastFrame() ?? ""
+    expect(frame).toContain(`● Open ${chip("3")}`)
+  })
 
   // The rule goes under the LABEL, and the marker sits in a gutter outside it.
   // A rule spanning both reaches past the word on the left and stops flush on the
@@ -218,36 +216,35 @@ describe("Tabs markers", () => {
   // part of its own answer.
   it("underlines the label and neither the marker nor the chip", () => {
     const frame =
-      render(<Tabs active="open" items={marked} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(rules!.trim()).toBe("─".repeat("Open".length));
-    expect(labels!.indexOf("Open")).toBe(rules!.indexOf("─"));
-  });
+      render(<Tabs active="open" items={marked} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(rules!.trim()).toBe("─".repeat("Open".length))
+    expect(labels!.indexOf("Open")).toBe(rules!.indexOf("─"))
+  })
 
   // The gutter is still measured — spent as blanks on the rule row — so both rows
   // stay the same width and each run sits under its own label however the markers
   // change.
   it("keeps the rule aligned under its label", () => {
     const frame =
-      render(<Tabs active="open" items={marked} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(labels!.indexOf("Open")).toBe(rules!.indexOf("─"));
-  });
+      render(<Tabs active="open" items={marked} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(labels!.indexOf("Open")).toBe(rules!.indexOf("─"))
+  })
 
   it("leaves the underline alone on a tab with no marker", () => {
-    const frame =
-      render(<Tabs active="open" items={items} />).lastFrame() ?? "";
-    expect(frame.split("\n")[1]).toBe("─".repeat("Open".length));
-  });
+    const frame = render(<Tabs active="open" items={items} />).lastFrame() ?? ""
+    expect(frame.split("\n")[1]).toBe("─".repeat("Open".length))
+  })
 
   // The invariant the whole field exists for: an unmarked tab reserving a blank
   // of the same width sits in exactly the column it would without any markers.
   it("keeps a tab in the same column whether or not it is the marked one", () => {
     const lineOf = (frame: string) =>
-      frame.split("\n").find((l) => l.includes("Done")) ?? "";
+      frame.split("\n").find((l) => l.includes("Done")) ?? ""
     const asMarked = lineOf(
       render(<Tabs active="open" items={marked} />).lastFrame() ?? "",
-    );
+    )
     const asUnmarked = lineOf(
       render(
         <Tabs
@@ -258,9 +255,9 @@ describe("Tabs markers", () => {
           ]}
         />,
       ).lastFrame() ?? "",
-    );
-    expect(asMarked.indexOf("Done")).toBe(asUnmarked.indexOf("Done"));
-  });
+    )
+    expect(asMarked.indexOf("Done")).toBe(asUnmarked.indexOf("Done"))
+  })
 
   /*
    * A count that has not loaded yet is a dash, not a zero: zero is a real answer.
@@ -280,73 +277,70 @@ describe("Tabs markers", () => {
             ]}
           />,
         ).lastFrame() ?? ""
-      ).split("\n")[0] ?? "";
-    expect(row(null)).toContain(`Open ${chip(" –")}`);
-    expect(row(null)).not.toContain("Open  ");
-    expect(row(null)).not.toContain("0");
-    expect(row(null).indexOf("Done")).toBe(row(12).indexOf("Done"));
-  });
-});
+      ).split("\n")[0] ?? ""
+    expect(row(null)).toContain(`Open ${chip(" –")}`)
+    expect(row(null)).not.toContain("Open  ")
+    expect(row(null)).not.toContain("0")
+    expect(row(null).indexOf("Done")).toBe(row(12).indexOf("Done"))
+  })
+})
 
 describe("Tabs groups", () => {
   const grouped = [
     { value: "qa", label: "QA", count: 22, group: "board" },
     { value: "off", label: "Off board", count: 4, group: "board" },
     { value: "prs", label: "My PRs", count: 3, group: "github" },
-  ];
+  ]
 
   it("draws a divider when group changes between neighbouring tabs", () => {
-    const frame =
-      render(<Tabs active="qa" items={grouped} />).lastFrame() ?? "";
-    expect(frame).toContain("│");
-    expect(frame).toContain(`QA ${chip("22")}`);
-    expect(frame).toContain(`Off board ${chip("4")}`);
-    expect(frame).toContain(`My PRs ${chip("3")}`);
-  });
+    const frame = render(<Tabs active="qa" items={grouped} />).lastFrame() ?? ""
+    expect(frame).toContain("│")
+    expect(frame).toContain(`QA ${chip("22")}`)
+    expect(frame).toContain(`Off board ${chip("4")}`)
+    expect(frame).toContain(`My PRs ${chip("3")}`)
+  })
 
   it("draws the divider with exactly GAP spaces on each side (via Box gap)", () => {
-    const frame =
-      render(<Tabs active="qa" items={grouped} />).lastFrame() ?? "";
+    const frame = render(<Tabs active="qa" items={grouped} />).lastFrame() ?? ""
     // First line: "QA <chip>  Off board <chip>  │  My PRs <chip>"
-    const firstLine = frame.split("\n")[0] ?? "";
+    const firstLine = frame.split("\n")[0] ?? ""
     expect(firstLine).toContain(
       `QA ${chip("22")}  Off board ${chip("4")}  │  My PRs ${chip("3")}`,
-    );
-  });
+    )
+  })
 
   it("draws no divider when all tabs share the same group", () => {
     const sameGroup = [
       { value: "qa", label: "QA", count: 22, group: "board" },
       { value: "off", label: "Off board", count: 4, group: "board" },
-    ];
+    ]
     const frame =
-      render(<Tabs active="qa" items={sameGroup} />).lastFrame() ?? "";
-    expect(frame).not.toContain("│");
-  });
+      render(<Tabs active="qa" items={sameGroup} />).lastFrame() ?? ""
+    expect(frame).not.toContain("│")
+  })
 
   it("draws no divider when no tabs have a group", () => {
-    const frame =
-      render(<Tabs active="open" items={items} />).lastFrame() ?? "";
-    expect(frame).not.toContain("│");
-  });
+    const frame = render(<Tabs active="open" items={items} />).lastFrame() ?? ""
+    expect(frame).not.toContain("│")
+  })
 
   it("draws a divider when transitioning from no group to a group", () => {
     const mixed = [
       { value: "a", label: "Alpha" },
       { value: "b", label: "Bravo", group: "one" },
-    ];
-    const frame = render(<Tabs active="a" items={mixed} />).lastFrame() ?? "";
-    expect(frame).toContain("│");
-  });
+    ]
+    const frame = render(<Tabs active="a" items={mixed} />).lastFrame() ?? ""
+    expect(frame).toContain("│")
+  })
 
   it("draws a divider when transitioning from a group to no group", () => {
     const mixed = [
       { value: "a", label: "Alpha", group: "one" },
       { value: "b", label: "Bravo" },
-    ];
-    const frame = render(<Tabs active="a" items={mixed} />).lastFrame() ?? "";
-    expect(frame).toContain("│");
-  });
+    ]
+    const frame = render(<Tabs active="a" items={mixed} />).lastFrame() ?? ""
+    expect(frame).toContain("│")
+  })
 
   it("draws multiple dividers for several group changes", () => {
     const manyGroups = [
@@ -355,35 +349,34 @@ describe("Tabs groups", () => {
       { value: "c", label: "Charlie", group: "two" },
       { value: "d", label: "Delta", group: "two" },
       { value: "e", label: "Echo", group: "three" },
-    ];
+    ]
     const frame =
-      render(<Tabs active="a" items={manyGroups} />).lastFrame() ?? "";
-    const dividers = frame.split("│").length - 1;
-    expect(dividers).toBe(2);
-  });
+      render(<Tabs active="a" items={manyGroups} />).lastFrame() ?? ""
+    const dividers = frame.split("│").length - 1
+    expect(dividers).toBe(2)
+  })
 
   it("keeps the underline aligned under the active label across dividers", () => {
     const frame =
-      render(<Tabs active="prs" items={grouped} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
+      render(<Tabs active="prs" items={grouped} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
     // "My PRs" label should align with its underline, chip or no chip.
-    expect(labels!.indexOf("My PRs")).toBe(rules!.indexOf("─"));
-    expect(rules!.trim()).toBe("─".repeat("My PRs".length));
-  });
+    expect(labels!.indexOf("My PRs")).toBe(rules!.indexOf("─"))
+    expect(rules!.trim()).toBe("─".repeat("My PRs".length))
+  })
 
   it("keeps the underline aligned when the active tab is before a divider", () => {
-    const frame =
-      render(<Tabs active="qa" items={grouped} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(labels!.indexOf("QA")).toBe(rules!.indexOf("─"));
-  });
+    const frame = render(<Tabs active="qa" items={grouped} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(labels!.indexOf("QA")).toBe(rules!.indexOf("─"))
+  })
 
   it("keeps the underline aligned when the active tab is after a divider", () => {
     const frame =
-      render(<Tabs active="off" items={grouped} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(labels!.indexOf("Off board")).toBe(rules!.indexOf("─"));
-  });
+      render(<Tabs active="off" items={grouped} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(labels!.indexOf("Off board")).toBe(rules!.indexOf("─"))
+  })
 
   it("overflow: many grouped tabs wider than 80 cols, active tab last and in middle; underline still aligned", () => {
     const overflowItems = [
@@ -395,14 +388,14 @@ describe("Tabs groups", () => {
       { value: "f", label: "Foxtrot", group: "three" },
       { value: "g", label: "Golf", group: "four" },
       { value: "h", label: "Hotel", group: "four" },
-    ];
+    ]
     // Total width with dividers > 80. Active is "Echo" (in group three, middle group).
     const frame =
-      render(<Tabs active="e" items={overflowItems} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(labels!.indexOf("Echo")).toBe(rules!.indexOf("─"));
-  });
-});
+      render(<Tabs active="e" items={overflowItems} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(labels!.indexOf("Echo")).toBe(rules!.indexOf("─"))
+  })
+})
 
 /*
  * An icon names its tab at a glance and is part of the label, not a second
@@ -415,12 +408,12 @@ describe("Tabs icons", () => {
     { value: "alpha", label: "Alpha", count: 12, icon: "◆" },
     { value: "bravo", label: "Bravo", count: 3, icon: "▲" },
     { value: "charlie", label: "Charlie", icon: "●" },
-  ];
+  ]
 
   it("leaves no-icon output byte-identical, underline row included", () => {
     expect(render(<Tabs active="open" items={items} />).lastFrame()).toBe(
       `Open ${chip("3")}  Done\n────`,
-    );
+    )
     expect(
       render(
         <Tabs
@@ -437,8 +430,8 @@ describe("Tabs icons", () => {
           ]}
         />,
       ).lastFrame(),
-    ).toBe(`● Open ${chip("3")}    Done\n  ────`);
-  });
+    ).toBe(`● Open ${chip("3")}    Done\n  ────`)
+  })
 
   it("draws the icon between the marker gutter and the label", () => {
     const frame =
@@ -463,51 +456,51 @@ describe("Tabs icons", () => {
             },
           ]}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain(`● ◆ Alpha ${chip("12")}`);
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain(`● ◆ Alpha ${chip("12")}`)
+  })
 
   it("draws the icon one space before the label when there is no marker", () => {
     const frame =
       render(
         <Tabs active="alpha" items={iconItems} width={80} />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain(`◆ Alpha ${chip("12")}`);
-    expect(frame).toContain(`▲ Bravo ${chip("3")}`);
-    expect(frame).toContain("● Charlie");
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain(`◆ Alpha ${chip("12")}`)
+    expect(frame).toContain(`▲ Bravo ${chip("3")}`)
+    expect(frame).toContain("● Charlie")
+  })
 
   it("spans the active underline across icon, space and label — not the chip", () => {
     const frame =
       render(
         <Tabs active="alpha" items={iconItems} width={80} />,
-      ).lastFrame() ?? "";
+      ).lastFrame() ?? ""
     // The whole first line, so a gutter leak or a long rule fails here, not
     // three tests away.
     expect(frame).toBe(
       `◆ Alpha ${chip("12")}  ▲ Bravo ${chip("3")}  ● Charlie\n` +
         "─".repeat(stringWidth("◆ Alpha")),
-    );
-    const [labels, rules] = frame.split("\n");
-    expect(labels!.indexOf("◆")).toBe(rules!.indexOf("─"));
-  });
+    )
+    const [labels, rules] = frame.split("\n")
+    expect(labels!.indexOf("◆")).toBe(rules!.indexOf("─"))
+  })
 
   it("underlines only the active icon tab", () => {
     const frame =
       render(
         <Tabs active="bravo" items={iconItems} width={80} />,
-      ).lastFrame() ?? "";
+      ).lastFrame() ?? ""
     expect(frame.split("\n")[1]!.trim()).toBe(
       "─".repeat(stringWidth("▲ Bravo")),
-    );
-  });
+    )
+  })
 
   // The marker contract holds with icons on the bar: an unmarked tab reserving
   // a blank of the same width sits in exactly the column it would without any
   // markers — the icon is inside the label run, so it moves with the label.
   it("keeps a tab in the same column whether or not it is the marked one", () => {
     const lineOf = (frame: string) =>
-      frame.split("\n").find((l) => l.includes("Charlie")) ?? "";
+      frame.split("\n").find((l) => l.includes("Charlie")) ?? ""
     const marked = [
       {
         value: "alpha",
@@ -519,10 +512,10 @@ describe("Tabs icons", () => {
       },
       { value: "bravo", label: "Bravo", count: 3, icon: "▲", marker: "  " },
       { value: "charlie", label: "Charlie", icon: "●", marker: "  " },
-    ];
+    ]
     const asMarked = lineOf(
       render(<Tabs active="alpha" items={marked} />).lastFrame() ?? "",
-    );
+    )
     const asUnmarked = lineOf(
       render(
         <Tabs
@@ -534,9 +527,9 @@ describe("Tabs icons", () => {
           ]}
         />,
       ).lastFrame() ?? "",
-    );
-    expect(asMarked.indexOf("Charlie")).toBe(asUnmarked.indexOf("Charlie"));
-  });
+    )
+    expect(asMarked.indexOf("Charlie")).toBe(asUnmarked.indexOf("Charlie"))
+  })
 
   /*
    * Bold, accent and dim are unobservable through the component: the runner is
@@ -550,14 +543,14 @@ describe("Tabs icons", () => {
       bold: true,
       color: colors.accent,
       dimColor: false,
-    });
+    })
     expect(tabLabelStyle(false)).toEqual({
       bold: false,
       color: undefined,
       dimColor: true,
-    });
-  });
-});
+    })
+  })
+})
 
 /*
  * The count sits in its own chip so it can be darker than the label: bold on a
@@ -573,31 +566,30 @@ describe("Tabs count chip", () => {
       bold: true,
       color: "#E0913A",
       backgroundColor: "#5A3816",
-    });
+    })
     expect(tabCountStyle(false)).toEqual({
       bold: false,
       color: "#7A7B85",
       backgroundColor: "#262735",
-    });
-    expect("dimColor" in tabCountStyle(true)).toBe(false);
-    expect("dimColor" in tabCountStyle(false)).toBe(false);
-  });
+    })
+    expect("dimColor" in tabCountStyle(true)).toBe(false)
+    expect("dimColor" in tabCountStyle(false)).toBe(false)
+  })
 
   it("fills the chip per state", () => {
-    expect(tabCountChipFill(true)).toBe("#5A3816");
-    expect(tabCountChipFill(false)).toBe("#262735");
-  });
+    expect(tabCountChipFill(true)).toBe("#5A3816")
+    expect(tabCountChipFill(false)).toBe("#262735")
+  })
 
   it("renders the chip as caps around the number run", () => {
-    const frame =
-      render(<Tabs active="open" items={items} />).lastFrame() ?? "";
-    expect(frame).toBe(`Open ${chip("3")}  Done\n────`);
-    const runs = textCalls();
+    const frame = render(<Tabs active="open" items={items} />).lastFrame() ?? ""
+    expect(frame).toBe(`Open ${chip("3")}  Done\n────`)
+    const runs = textCalls()
     expect(
       runs.filter(
         (p) => typeof p.children === "string" && p.children.includes("Open"),
       ),
-    ).toHaveLength(1);
+    ).toHaveLength(1)
     expect(runs).toContainEqual(
       expect.objectContaining({
         children: "Open",
@@ -605,10 +597,10 @@ describe("Tabs count chip", () => {
         color: colors.accent,
         dimColor: false,
       }),
-    );
+    )
     expect(runs).toContainEqual(
       expect.objectContaining({ children: CAP_L, color: "#5A3816" }),
-    );
+    )
     expect(runs).toContainEqual(
       expect.objectContaining({
         children: "3",
@@ -616,25 +608,25 @@ describe("Tabs count chip", () => {
         color: "#E0913A",
         backgroundColor: "#5A3816",
       }),
-    );
+    )
     expect(runs).toContainEqual(
       expect.objectContaining({ children: CAP_R, color: "#5A3816" }),
-    );
+    )
     expect(
       runs.filter((p) => p.color === "#5A3816" && p.children === ""),
-    ).toHaveLength(0);
-  });
+    ).toHaveLength(0)
+  })
 
   it("gives an inactive chip its own fill with no dim", () => {
-    render(<Tabs active="done" items={items} />);
-    const runs = textCalls();
+    render(<Tabs active="done" items={items} />)
+    const runs = textCalls()
     expect(runs).toContainEqual(
       expect.objectContaining({
         children: "Open",
         bold: false,
         dimColor: true,
       }),
-    );
+    )
     expect(runs).toContainEqual(
       expect.objectContaining({
         children: "3",
@@ -642,11 +634,11 @@ describe("Tabs count chip", () => {
         color: "#7A7B85",
         backgroundColor: "#262735",
       }),
-    );
+    )
     expect(
       runs.filter((p) => p.children === "3").every((p) => !("dimColor" in p)),
-    ).toBe(true);
-  });
+    ).toBe(true)
+  })
 
   it("keeps the folded chip in the chip runs", () => {
     const frame =
@@ -660,33 +652,33 @@ describe("Tabs count chip", () => {
           ]}
           width={35}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toBe(`◆ Alpha ${chip("12")}  ▲ ${chip("3")}  ●\n───────`);
-    const runs = textCalls();
+      ).lastFrame() ?? ""
+    expect(frame).toBe(`◆ Alpha ${chip("12")}  ▲ ${chip("3")}  ●\n───────`)
+    const runs = textCalls()
     expect(
       runs.filter(
         (p) => typeof p.children === "string" && p.children.includes("Bravo"),
       ),
-    ).toHaveLength(0);
+    ).toHaveLength(0)
     expect(runs).toContainEqual(
       expect.objectContaining({ children: "◆ Alpha" }),
-    );
+    )
     expect(runs).toContainEqual(
       expect.objectContaining({
         children: "12",
         color: "#E0913A",
         backgroundColor: "#5A3816",
       }),
-    );
-    expect(runs).toContainEqual(expect.objectContaining({ children: "▲" }));
+    )
+    expect(runs).toContainEqual(expect.objectContaining({ children: "▲" }))
     expect(runs).toContainEqual(
       expect.objectContaining({
         children: "3",
         color: "#7A7B85",
         backgroundColor: "#262735",
       }),
-    );
-  });
+    )
+  })
 
   it("keeps the pending dash and the fraction inside the chip runs", () => {
     const pending =
@@ -698,26 +690,26 @@ describe("Tabs count chip", () => {
             { value: "done", label: "Done" },
           ]}
         />,
-      ).lastFrame() ?? "";
-    expect(pending.split("\n")[0]).toContain(`Open ${chip(" –")}`);
+      ).lastFrame() ?? ""
+    expect(pending.split("\n")[0]).toContain(`Open ${chip(" –")}`)
     expect(textCalls()).toContainEqual(
       expect.objectContaining({ children: " –" }),
-    );
+    )
 
     render(
       <Tabs
         active="issues"
         items={[{ value: "issues", label: "Issues", count: 20, total: 97 }]}
       />,
-    );
+    )
     expect(textCalls()).toContainEqual(
       expect.objectContaining({ children: "Issues" }),
-    );
+    )
     expect(textCalls()).toContainEqual(
       expect.objectContaining({ children: "20/97" }),
-    );
-  });
-});
+    )
+  })
+})
 
 describe("Tabs NO_COLOR", () => {
   // Like `Pill`: with the fill stripped the caps would be drawing the outline
@@ -725,29 +717,28 @@ describe("Tabs NO_COLOR", () => {
   // rather than a lesser one. Read at render time, never module load, so a test
   // can toggle it per render.
   it("falls back to (n) with no caps", () => {
-    process.env["NO_COLOR"] = "1";
-    const frame =
-      render(<Tabs active="open" items={items} />).lastFrame() ?? "";
-    expect(frame).toContain("Open (3)");
-    expect(frame).not.toContain(CAP_L);
-    expect(frame).not.toContain(CAP_R);
-  });
+    process.env["NO_COLOR"] = "1"
+    const frame = render(<Tabs active="open" items={items} />).lastFrame() ?? ""
+    expect(frame).toContain("Open (3)")
+    expect(frame).not.toContain(CAP_L)
+    expect(frame).not.toContain(CAP_R)
+  })
 
   it("falls back to (n/total) with no caps", () => {
-    process.env["NO_COLOR"] = "1";
+    process.env["NO_COLOR"] = "1"
     const frame =
       render(
         <Tabs
           active="issues"
           items={[{ value: "issues", label: "Issues", count: 20, total: 97 }]}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain("Issues (20/97)");
-    expect(frame).not.toContain(CAP_L);
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain("Issues (20/97)")
+    expect(frame).not.toContain(CAP_L)
+  })
 
   it("falls back to (–) with no caps, one space off the label", () => {
-    process.env["NO_COLOR"] = "1";
+    process.env["NO_COLOR"] = "1"
     const frame =
       render(
         <Tabs
@@ -757,14 +748,14 @@ describe("Tabs NO_COLOR", () => {
             { value: "done", label: "Done" },
           ]}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain("Open (–)");
-    expect(frame).not.toContain("Open  ");
-    expect(frame).not.toContain(CAP_L);
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain("Open (–)")
+    expect(frame).not.toContain("Open  ")
+    expect(frame).not.toContain(CAP_L)
+  })
 
   it("measures the fallback form, so the fold decision agrees with it", () => {
-    process.env["NO_COLOR"] = "1";
+    process.env["NO_COLOR"] = "1"
     const frame =
       render(
         <Tabs
@@ -776,10 +767,10 @@ describe("Tabs NO_COLOR", () => {
           ]}
           width={35}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toBe("◆ Alpha (12)  ▲ 3  ●\n───────");
-  });
-});
+      ).lastFrame() ?? ""
+    expect(frame).toBe("◆ Alpha (12)  ▲ 3  ●\n───────")
+  })
+})
 
 /*
  * A strip that does not fit its width folds every inactive icon tab at once —
@@ -792,26 +783,26 @@ describe("Tabs narrow fold", () => {
     { value: "alpha", label: "Alpha", count: 12, icon: "◆" },
     { value: "bravo", label: "Bravo", count: 3, icon: "▲" },
     { value: "charlie", label: "Charlie", icon: "●" },
-  ];
+  ]
   // Full strip: 12 + 11 + 9 cells with two 2-column gaps = 36 — two caps for
   // two parens, so the full form prices exactly as before.
 
   it("decides the fold off the measured strip, never a breakpoint", () => {
-    expect(shouldFoldTabs(36, 36)).toBe(false);
-    expect(shouldFoldTabs(36, 80)).toBe(false);
-    expect(shouldFoldTabs(37, 36)).toBe(true);
-    expect(shouldFoldTabs(37, undefined)).toBe(false);
-  });
+    expect(shouldFoldTabs(36, 36)).toBe(false)
+    expect(shouldFoldTabs(36, 80)).toBe(false)
+    expect(shouldFoldTabs(37, 36)).toBe(true)
+    expect(shouldFoldTabs(37, undefined)).toBe(false)
+  })
 
   it("keeps every label when the strip fits exactly", () => {
     const frame =
       render(
         <Tabs active="alpha" items={foldItems} width={36} />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain(`◆ Alpha ${chip("12")}`);
-    expect(frame).toContain(`▲ Bravo ${chip("3")}`);
-    expect(frame).toContain("● Charlie");
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain(`◆ Alpha ${chip("12")}`)
+    expect(frame).toContain(`▲ Bravo ${chip("3")}`)
+    expect(frame).toContain("● Charlie")
+  })
 
   it("folds every inactive icon tab at once when one column short", () => {
     // No progressive collapse: one column over folds both inactive tabs, not
@@ -819,28 +810,28 @@ describe("Tabs narrow fold", () => {
     const frame =
       render(
         <Tabs active="alpha" items={foldItems} width={35} />,
-      ).lastFrame() ?? "";
-    expect(frame).toBe(`◆ Alpha ${chip("12")}  ▲ ${chip("3")}  ●\n───────`);
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toBe(`◆ Alpha ${chip("12")}  ▲ ${chip("3")}  ●\n───────`)
+  })
 
   it("never folds the active tab", () => {
     const frame =
       render(
         <Tabs active="bravo" items={foldItems} width={35} />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain(`▲ Bravo ${chip("3")}`);
-    expect(frame).toContain(`◆ ${chip("12")}`);
-    expect(frame).not.toContain("Alpha");
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain(`▲ Bravo ${chip("3")}`)
+    expect(frame).toContain(`◆ ${chip("12")}`)
+    expect(frame).not.toContain("Alpha")
+  })
 
   it("never folds a tab without an icon", () => {
     // One column short with nothing to fold to: the strip collapses instead of
     // inventing a fold for a tab that has no icon to stand for it.
     const frame =
-      render(<Tabs active="open" items={items} width={13} />).lastFrame() ?? "";
-    expect(frame).toContain(`‹ Open ${chip("3")} ›`);
-    expect(frame).not.toContain("Done");
-  });
+      render(<Tabs active="open" items={items} width={13} />).lastFrame() ?? ""
+    expect(frame).toContain(`‹ Open ${chip("3")} ›`)
+    expect(frame).not.toContain("Done")
+  })
 
   it("leaves an iconless tab full beside folded neighbours", () => {
     const frame =
@@ -853,11 +844,11 @@ describe("Tabs narrow fold", () => {
           ]}
           width={22}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain(`◆ ${chip("12")}`);
-    expect(frame).toContain(`Plain ${chip("3")}`);
-    expect(frame).not.toContain("Alpha");
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain(`◆ ${chip("12")}`)
+    expect(frame).toContain(`Plain ${chip("3")}`)
+    expect(frame).not.toContain("Alpha")
+  })
 
   it("keeps the chip folded, one space off the icon", () => {
     const frame =
@@ -877,12 +868,12 @@ describe("Tabs narrow fold", () => {
           ]}
           width={31}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain(`◉ ${chip("20/97")}`);
-    expect(frame).not.toContain("(20/97)");
-    expect(frame).toContain(`▲ ${chip(" –")}`);
-    expect(frame).not.toContain("(–)");
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain(`◉ ${chip("20/97")}`)
+    expect(frame).not.toContain("(20/97)")
+    expect(frame).toContain(`▲ ${chip(" –")}`)
+    expect(frame).not.toContain("(–)")
+  })
 
   it("keeps the divider when folded", () => {
     const frame =
@@ -907,20 +898,20 @@ describe("Tabs narrow fold", () => {
           ]}
           width={27}
         />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain("│");
-    expect(frame).toContain(`▲ ${chip("3")}`);
-  });
+      ).lastFrame() ?? ""
+    expect(frame).toContain("│")
+    expect(frame).toContain(`▲ ${chip("3")}`)
+  })
 
   it("keeps the rule aligned under the active label after folding", () => {
     const frame =
       render(
         <Tabs active="bravo" items={foldItems} width={35} />,
-      ).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(labels!.indexOf("▲")).toBe(rules!.indexOf("─"));
-  });
-});
+      ).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(labels!.indexOf("▲")).toBe(rules!.indexOf("─"))
+  })
+})
 
 /*
  * A warning is a second figure inside the chip, after the count: the mark and
@@ -928,18 +919,18 @@ describe("Tabs narrow fold", () => {
  * draws nothing at all where a marker would reserve a blank.
  */
 describe("Tabs warning", () => {
-  const WARN = glyph("warning");
+  const WARN = glyph("warning")
   const warned = [
     { value: "review", label: "Review", count: 2, warning: 1 },
     { value: "qa", label: "QA", count: 27 },
-  ];
+  ]
 
   it("draws the mark and the count inside the chip", () => {
-    const frame = render(<Tabs active="qa" items={warned} />).lastFrame() ?? "";
+    const frame = render(<Tabs active="qa" items={warned} />).lastFrame() ?? ""
     expect(frame.split("\n")[0]).toBe(
       `Review ${chip(`2 ${WARN} 1`)}  QA ${chip("27")}`,
-    );
-  });
+    )
+  })
 
   it("draws nothing for a tab with no warning or a zero", () => {
     const plain =
@@ -948,50 +939,50 @@ describe("Tabs warning", () => {
           active="qa"
           items={[{ ...warned[0]!, warning: 0 }, warned[1]!]}
         />,
-      ).lastFrame() ?? "";
-    expect(plain).not.toContain(WARN);
-    expect(plain.split("\n")[0]).toBe(`Review ${chip("2")}  QA ${chip("27")}`);
-  });
+      ).lastFrame() ?? ""
+    expect(plain).not.toContain(WARN)
+    expect(plain.split("\n")[0]).toBe(`Review ${chip("2")}  QA ${chip("27")}`)
+  })
 
   it("paints the warning in the warning colour with a bold mark", () => {
-    render(<Tabs active="qa" items={warned} />);
-    const runs = textCalls();
+    render(<Tabs active="qa" items={warned} />)
+    const runs = textCalls()
     expect(runs).toContainEqual(
       expect.objectContaining({ color: colors.warning }),
-    );
+    )
     expect(runs).toContainEqual(
       expect.objectContaining({ children: WARN, bold: true }),
-    );
-  });
+    )
+  })
 
   it("keeps the rule under the active label past a warned tab", () => {
-    const frame = render(<Tabs active="qa" items={warned} />).lastFrame() ?? "";
-    const [labels, rules] = frame.split("\n");
-    expect(rules!.indexOf("─")).toBe(labels!.indexOf("QA"));
-    expect(rules!.trim()).toBe("──");
-  });
+    const frame = render(<Tabs active="qa" items={warned} />).lastFrame() ?? ""
+    const [labels, rules] = frame.split("\n")
+    expect(rules!.indexOf("─")).toBe(labels!.indexOf("QA"))
+    expect(rules!.trim()).toBe("──")
+  })
 
   it("keeps the warning when the tab folds", () => {
     const iconed = [
       { value: "review", label: "Review", icon: "R", count: 2, warning: 1 },
       { value: "qa", label: "QA", icon: "Q", count: 27 },
-    ];
+    ]
     const frame =
-      render(<Tabs active="qa" items={iconed} width={20} />).lastFrame() ?? "";
+      render(<Tabs active="qa" items={iconed} width={20} />).lastFrame() ?? ""
     expect(frame.split("\n")[0]).toBe(
       `R ${chip(`2 ${WARN} 1`)}  Q QA ${chip("27")}`,
-    );
-  });
+    )
+  })
 
   it("prices the warning into the strip's width", () => {
-    const full = `Review ${chip(`2 ${WARN} 1`)}  QA ${chip("27")}`;
+    const full = `Review ${chip(`2 ${WARN} 1`)}  QA ${chip("27")}`
     const frame =
       render(
         <Tabs active="qa" items={warned} width={stringWidth(full)} />,
-      ).lastFrame() ?? "";
-    expect(frame.split("\n")[0]).toBe(full);
-  });
-});
+      ).lastFrame() ?? ""
+    expect(frame.split("\n")[0]).toBe(full)
+  })
+})
 
 /*
  * A strip that does not fit even folded stops showing every tab: the active one
@@ -999,7 +990,7 @@ describe("Tabs warning", () => {
  * other tab that warns. Measured, like the fold, and never on an unknown width.
  */
 describe("Tabs collapsed", () => {
-  const WARN = glyph("warning");
+  const WARN = glyph("warning")
   const board = [
     { value: "progress", label: "In progress", count: 2 },
     { value: "review", label: "Review", count: 1 },
@@ -1008,71 +999,68 @@ describe("Tabs collapsed", () => {
     { value: "blocked", label: "Blocked", count: 1 },
     { value: "todo", label: "To do", count: 1 },
     { value: "done", label: "Done", count: 2 },
-  ];
+  ]
 
   it("decides off the measured strip, and never for one tab or an unknown width", () => {
-    expect(shouldCollapseTabs(46, 45, 7)).toBe(true);
-    expect(shouldCollapseTabs(45, 45, 7)).toBe(false);
-    expect(shouldCollapseTabs(46, undefined, 7)).toBe(false);
-    expect(shouldCollapseTabs(46, 45, 1)).toBe(false);
-  });
+    expect(shouldCollapseTabs(46, 45, 7)).toBe(true)
+    expect(shouldCollapseTabs(45, 45, 7)).toBe(false)
+    expect(shouldCollapseTabs(46, undefined, 7)).toBe(false)
+    expect(shouldCollapseTabs(46, 45, 1)).toBe(false)
+  })
 
   it("draws the active tab between the arrows, its place and the tab that warns", () => {
     const frame =
       render(<Tabs active="progress" items={board} width={45} />).lastFrame() ??
-      "";
-    const left = `‹ In progress ${chip("2")} ›`;
-    const right = `tab 1 of 7 · QA ${WARN} 1`;
+      ""
+    const left = `‹ In progress ${chip("2")} ›`
+    const right = `tab 1 of 7 · QA ${WARN} 1`
     // Flush with both edges: the place sits at the right margin.
-    const gap = " ".repeat(45 - stringWidth(left) - stringWidth(right));
-    expect(frame.split("\n")).toEqual([left + gap + right, "  ───────────"]);
-  });
+    const gap = " ".repeat(45 - stringWidth(left) - stringWidth(right))
+    expect(frame.split("\n")).toEqual([left + gap + right, "  ───────────"])
+  })
 
   it("keeps the whole strip when it fits", () => {
     const frame =
-      render(
-        <Tabs active="progress" items={board} width={120} />,
-      ).lastFrame() ?? "";
-    expect(frame).toContain("Ready to merge");
-    expect(frame).not.toContain("‹");
-    expect(frame).not.toContain("tab 1 of 7");
-  });
+      render(<Tabs active="progress" items={board} width={120} />).lastFrame() ??
+      ""
+    expect(frame).toContain("Ready to merge")
+    expect(frame).not.toContain("‹")
+    expect(frame).not.toContain("tab 1 of 7")
+  })
 
   it("folds before it collapses", () => {
     const iconed = [
       { value: "alpha", label: "Alpha", count: 12, icon: "◆" },
       { value: "bravo", label: "Bravo", count: 3, icon: "▲" },
       { value: "charlie", label: "Charlie", icon: "●" },
-    ];
+    ]
     // Folded: 12 + 5 + 1 cells and two gaps = 22.
     const folded =
-      render(<Tabs active="alpha" items={iconed} width={22} />).lastFrame() ??
-      "";
-    expect(folded).toContain(`▲ ${chip("3")}`);
-    expect(folded).not.toContain("‹");
+      render(<Tabs active="alpha" items={iconed} width={22} />).lastFrame() ?? ""
+    expect(folded).toContain(`▲ ${chip("3")}`)
+    expect(folded).not.toContain("‹")
     const collapsed =
-      render(<Tabs active="alpha" items={iconed} width={21} />).lastFrame() ??
-      "";
-    expect(collapsed.split("\n")[0]).toBe(`‹ ◆ Alpha ${chip("12")} ›`);
-  });
+      render(<Tabs active="alpha" items={iconed} width={21} />).lastFrame() ?? ""
+    expect(collapsed.split("\n")[0]).toBe(`‹ ◆ Alpha ${chip("12")} ›`)
+  })
 
   it("does not name the active tab's own warning twice", () => {
     const frame =
-      render(<Tabs active="qa" items={board} width={45} />).lastFrame() ?? "";
-    const left = `‹ QA ${chip(`2 ${WARN} 1`)} ›`;
-    const gap = " ".repeat(45 - stringWidth(left) - "tab 3 of 7".length);
-    expect(frame.split("\n")[0]).toBe(`${left}${gap}tab 3 of 7`);
-  });
+      render(<Tabs active="qa" items={board} width={45} />).lastFrame() ?? ""
+    const left = `‹ QA ${chip(`2 ${WARN} 1`)} ›`
+    const gap = " ".repeat(45 - stringWidth(left) - "tab 3 of 7".length)
+    expect(frame.split("\n")[0]).toBe(`${left}${gap}tab 3 of 7`)
+  })
 
   it("keeps the rule under the label, past the arrow and the marker gutter", () => {
-    const marked = board.map((tab) => ({ ...tab, marker: "  " }));
+    const marked = board.map((tab) => ({ ...tab, marker: "  " }))
     const frame =
       render(<Tabs active="review" items={marked} width={45} />).lastFrame() ??
-      "";
-    const [labels, rules] = frame.split("\n");
-    expect(rules!.indexOf("─")).toBe(labels!.indexOf("Review"));
-    expect(rules!.trim()).toBe("──────");
-  });
+      ""
+    const [labels, rules] = frame.split("\n")
+    expect(rules!.indexOf("─")).toBe(labels!.indexOf("Review"))
+    expect(rules!.trim()).toBe("──────")
+  })
 
   it("lets the word tab go before a warning", () => {
     expect(
@@ -1081,55 +1069,55 @@ describe("Tabs collapsed", () => {
       position: "tab 1 of 7",
       named: [{ label: "QA", warning: 1 }],
       unnamed: 0,
-    });
+    })
     expect(
       collapsedTrailOf(1, 7, [{ label: "QA", warning: 1 }], 18, "!"),
     ).toEqual({
       position: "1 of 7",
       named: [{ label: "QA", warning: 1 }],
       unnamed: 0,
-    });
-  });
+    })
+  })
 
   it("counts the warning tabs it has no room to name", () => {
     const warnings = [
       { label: "QA", warning: 1 },
       { label: "Blocked", warning: 3 },
-    ];
+    ]
     expect(collapsedTrailOf(1, 7, warnings, 26, "!")).toEqual({
       position: "tab 1 of 7",
       named: [warnings[0]],
       unnamed: 1,
-    });
+    })
     expect(collapsedTrailOf(1, 7, warnings, 17, "!")).toEqual({
       position: "1 of 7",
       named: [],
       unnamed: 2,
-    });
-  });
+    })
+  })
 
   it("gives up the place before it loses a warning", () => {
     const warnings = [
       { label: "QA", warning: 1 },
       { label: "Blocked", warning: 3 },
-    ];
+    ]
     // "1 of 7 · ! 2 tabs" is 17: one column short, the place goes first.
     expect(collapsedTrailOf(1, 7, warnings, 16, "!")).toEqual({
       position: "",
       named: [warnings[0]],
       unnamed: 1,
-    });
+    })
     expect(collapsedTrailOf(1, 7, warnings, 10, "!")).toEqual({
       position: "",
       named: [],
       unnamed: 2,
-    });
+    })
     // Nothing about the warnings fits: the place is better than nothing.
     expect(collapsedTrailOf(1, 7, warnings, 7, "!")).toEqual({
       position: "1 of 7",
       named: [],
       unnamed: 0,
-    });
+    })
     const frame =
       render(
         <Tabs
@@ -1139,19 +1127,19 @@ describe("Tabs collapsed", () => {
           )}
           width={37}
         />,
-      ).lastFrame() ?? "";
+      ).lastFrame() ?? ""
     expect(frame.split("\n")[0]).toBe(
       `‹ Ready to merge ${chip("2")} ›  QA ${WARN} 1 · +1 ${WARN}`,
-    );
-  });
+    )
+  })
 
   it("drops the place last, and never wraps", () => {
-    expect(collapsedTrailOf(1, 7, [], 6, "!").position).toBe("1 of 7");
-    expect(collapsedTrailOf(1, 7, [], 5, "!").position).toBe("");
+    expect(collapsedTrailOf(1, 7, [], 6, "!").position).toBe("1 of 7")
+    expect(collapsedTrailOf(1, 7, [], 5, "!").position).toBe("")
     const frame =
       render(<Tabs active="progress" items={board} width={12} />).lastFrame() ??
-      "";
-    expect(frame.split("\n")).toHaveLength(2);
-    expect(frame.split("\n")[0]).toMatch(/^‹ In.*… .* ›$/);
-  });
-});
+      ""
+    expect(frame.split("\n")).toHaveLength(2)
+    expect(frame.split("\n")[0]).toMatch(/^‹ In.*… .* ›$/)
+  })
+})
