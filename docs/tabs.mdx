@@ -101,6 +101,6 @@ An `icon` is part of the label, not a second marker: it renders one space before
 
 A strip that does not fit its `width` even folded, or that has no icon to fold to, stops showing every tab. The active tab stays whole between `‹ ›` (the bar is a ring, so both arrows always lead somewhere), the right edge says where it sits, and every other tab with a `warning` is named beside it, in strip order.
 
-What gives way, in this order: the word `tab` (`1 of 7`); then the warning tabs, counted from the last instead of named (`+2 ⚠`, or `⚠ 2 tabs` when none is named); then the place; then the label, cut with `…`. The place is never `1/7`: a slash is what a count chip uses for a sample. A `marker` on a hidden tab is not carried: it is news about a tab on screen.
+What gives way, in this order: the word `tab` (`1 of 7`); then the warning tabs, counted from the last instead of named (`+2 ⚠`, or `⚠ 2 tabs` when none is named); then the place, which goes before a warning is lost (`QA ⚠ 1` says more than `3 of 7`) and comes back alone when no warning fits at all; then the label, cut with `…`. The place is never `1/7`: a slash is what a count chip uses for a sample. A `marker` on a hidden tab is not carried: it is news about a tab on screen.
 
 It is measured, like the fold: no breakpoint, and never on an unknown width. A wide terminal draws exactly what it drew before.
