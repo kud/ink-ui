@@ -142,8 +142,8 @@ export type {
 } from "./theme/terminal.js"
 export { glyphSets } from "./theme/glyph-set.js"
 export type { GlyphSet, GlyphSetName } from "./theme/glyph-set.js"
-// `<Help>` stays unexported until the CLI design system specifies help: see
-// scripts/check-spec-first.mjs.
+export { Help } from "./components/help.js"
+export type { HelpProps } from "./components/help.js"
 export { renderHelp, detectHelpColorMode } from "./components/render-help.js"
 export type { RenderHelpOptions } from "./components/render-help.js"
 export { helpFromCommander } from "./components/help-from-commander.js"

@@ -21,9 +21,6 @@ const hueColor = (theme: Theme, hue: HelpHue): string | undefined => {
 /**
  * The shared CLI help layout inside an Ink tree — the same lines `renderHelp`
  * prints, drawn as `<Text>` so Ink owns the escapes. Presentational: no keys.
- *
- * Not exported from the package until the CLI design system specifies help
- * (`npm run check:spec`).
  */
 export const Help = ({ columns, ...spec }: HelpProps) => {
   const { stdout } = useStdout()
