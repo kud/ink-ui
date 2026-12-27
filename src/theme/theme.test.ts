@@ -27,9 +27,11 @@ const caps = (
   ...overrides,
 })
 
-const GLYPH_ROLES = Object.keys(glyphColors) as Array<
-  keyof typeof glyphColors & ColorRole
->
+// cli-design-system v0.5.0 moved warning to #FFD700 (ansi256 220, ansi16 11)
+// ahead of @kud/glyphs 0.7.0; exclude it here until glyphs publishes that bump.
+const GLYPH_ROLES = (
+  Object.keys(glyphColors) as Array<keyof typeof glyphColors & ColorRole>
+).filter((role) => role !== "warning")
 
 const ansi256Index = (value: string | undefined): number => {
   const match = /^ansi256\((\d+)\)$/.exec(value ?? "")

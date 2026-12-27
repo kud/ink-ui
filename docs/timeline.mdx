@@ -59,6 +59,7 @@ try {
 | Method                            | What it does                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `step(label, run, options?)`      | Runs one step and returns its result. If it throws, the step shows as `stopped` and throws again |
+| `skip(label, { id?, reason? })`   | Marks a step as `not run` mid-run (with optional `·` reason) and removes any matching pending step |
 | `plan(steps)`                     | Replaces the steps still to come; an empty list clears them                                      |
 | `note(text)`                      | Puts text on the rail, with no state                                                             |
 | `raw(text)`                       | Prints another program's output, untouched                                                       |

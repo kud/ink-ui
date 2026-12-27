@@ -25,6 +25,10 @@
     "key-value",
     "selectable-row",
     "timeline",
+    "steps",
+    "empty-state",
+    "tree",
+    "diff",
     "design-tokens"
   ]
 }

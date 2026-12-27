@@ -1,0 +1,28 @@
+---
+title: 🫙 EmptyState
+description: A list or search that came back with nothing: the sentence, the question asked, the keys that work.
+---
+
+`<EmptyState>` is what a body shows when it has nothing to list. The sentence is the answer, so it is drawn bright; the question that came back empty (a scope, a filter) is dim beneath it, so the reader can confirm it asked the right one; the hints say what to do next. Not an error: that is `Alert`.
+
+```tsx
+import { EmptyState } from "@kud/ink-ui";
+```
+
+## 🔧 Props
+
+| Prop     | Type              | Default | Description                                   |
+| -------- | ----------------- | ------- | --------------------------------------------- |
+| `title`  | `string`          | —       | What came back, as a sentence                 |
+| `detail` | `React.ReactNode` | —       | The question asked, drawn dim                 |
+| `hints`  | `Hint[]`          | —       | Keys that work from here, drawn, never bound  |
+
+## 💡 Examples
+
+```tsx
+<EmptyState
+  title="Nothing open."
+  detail="author:@me is:open in kud/ink-ui"
+  hints={[["r", "retry"], ["/", "filter"]]}
+/>
+```

@@ -1,81 +1,576 @@
 {
-  "spec": "0.4.1",
+  "spec": "0.8.0",
   "implementations": {
     "shui": {
       "repo": "kud/shui",
       "language": "zsh",
       "kind": "shell",
-      "conformsTo": "0.4.0",
-      "components": ["pill"],
+      "conformsTo": "0.4.4",
+      "components": [
+        "pill",
+        "row",
+        "kv",
+        "list",
+        "tally"
+      ],
       "knownGaps": [
         "Colours hard-coded as ANSI codes, no truecolour layer: success is 32 where the spec says 79.",
         "The orange is named primary; accent is a blue (110) with no counterpart in the spec.",
         "No link, added, removed, track or dim roles; raw hue names (CYAN, MAGENTA, WHITE) exported.",
         "Spinner frames hand-typed; NO_MOTION ignored.",
-        "On @kud/glyphs 0.4.0."
+        "On @kud/glyphs 0.4.0.",
+        "`shui tabs` draws the strip only: no collapsed form."
       ]
     },
     "ink-ui": {
       "repo": "kud/ink-ui",
       "language": "typescript",
       "kind": "node",
-      "conformsTo": "0.4.0",
-      "components": ["pill"],
+      "conformsTo": "0.4.4",
+      "components": [
+        "pill",
+        "command-palette",
+        "tabs",
+        "quote",
+        "steps",
+        "empty-state",
+        "tree",
+        "diff",
+        "help",
+        "grid",
+        "split-pane",
+        "confirm-dialog"
+      ],
       "knownGaps": [
         "Timeline lacks secret, plan and pending rows, and its fixture copy misses plan-changed.",
-        "No usage/help component."
+        "The command palette draws descriptions, trails, the counter and its rules with the terminal's faint attribute, not the muted and dim roles.",
+        "No streaming report row: `SelectableRow` is a cursor row in a list.",
+        "Tabs draws the warning with the Nerd Font glyph in every glyph set but ASCII."
       ]
     }
   },
   "parity": [
-    { "group": "Feedback", "component": "status message", "spec": "planned", "shui": "`shui message <type>`, `shui success\\|error\\|warning\\|info`, `shui muted`", "inkUi": "`StatusMessage`", "notes": "Same shape, different colours (shui hard-codes ANSI 32/31/33/36).", "accessibility": "shui: 16-colour codes follow the user theme, so its hue is unknown; the glyph and word must carry the state." },
-    { "group": "Feedback", "component": "badge", "spec": "planned", "shui": "`shui badge`", "inkUi": "`Badge`", "notes": "Colour drift as for status message.", "accessibility": "shui: as for status message." },
-    { "group": "Feedback", "component": "pill", "spec": "v0.4.1", "shui": "`shui pill`", "inkUi": "`Pill`", "notes": "shui 1.18.0 and ink-ui 0.50.0 pass the v0.4.0 cases: every fill by role, black ink on all seven. v0.4.1 moves black ink from palette 0 to the fixed index 16. ink-ui adds soft, outline and tonal tones; shui adds aliases (primary, major, minor, patch, danger, done) and raw 0–255 fills.", "accessibility": "Spec: every ink reaches 4.5:1 on its fill, no waiver, at fixed indices themes can't repaint. Both kits still draw black ink from palette 0 (shui 38;5;0, ink-ui 30), which Catppuccin Mocha paints #45475A: 2.9:1 on error." },
-    { "group": "Feedback", "component": "banner", "spec": "planned", "shui": "`shui banner`", "inkUi": "`Banner`", "notes": "", "accessibility": "not audited" },
-    { "group": "Feedback", "component": "alert (boxed, with a body)", "spec": "planned", "shui": "missing", "inkUi": "`Alert`", "notes": "Belongs in the shared vocabulary.", "accessibility": "not audited" },
-    { "group": "Feedback", "component": "toast", "spec": "kind-specific", "shui": "missing", "inkUi": "`Toast` (on `LayerHost`)", "notes": "Full-screen only.", "accessibility": "not audited" },
-    { "group": "Feedback", "component": "update banner", "spec": "planned", "shui": "missing", "inkUi": "`UpdateBanner`", "notes": "", "accessibility": "not audited" },
-    { "group": "Feedback", "component": "desktop notification", "spec": "planned", "shui": "missing", "inkUi": "`notify`", "notes": "", "accessibility": "not audited" },
-    { "group": "Feedback", "component": "error block (what, why, next command, raw cause)", "spec": "planned", "shui": "missing", "inkUi": "missing", "notes": "Hand-written everywhere today.", "accessibility": "Neither kit: errors are hand-written, so wording and order vary per tool." },
-    { "group": "Feedback", "component": "receipt (what changed, what's left, next command)", "spec": "planned", "shui": "partial: `shui timeline end`, `shui screen` leave receipt", "inkUi": "partial: timeline `end()`", "notes": "No standalone component on either side.", "accessibility": "not audited" },
-    { "group": "Layout", "component": "heading tiers", "spec": "planned", "shui": "`shui section\\|subtitle\\|subsection`, `shui title*`", "inkUi": "`Header`", "notes": "ink-ui's Header is a screen header, not three inline tiers.", "accessibility": "not audited" },
-    { "group": "Layout", "component": "divider, spacer", "spec": "planned", "shui": "`shui divider\\|hr\\|spacer\\|fence`", "inkUi": "`Divider`, `Spacer`", "notes": "shui's fence has no ink-ui counterpart.", "accessibility": "not audited" },
-    { "group": "Layout", "component": "box, panel", "spec": "planned", "shui": "`shui box`", "inkUi": "`Panel`", "notes": "", "accessibility": "not audited" },
-    { "group": "Layout", "component": "record card", "spec": "planned", "shui": "`shui headline\\|lead\\|fields`", "inkUi": "`Card`", "notes": "shui's card is richer: headline with live spinner, lead, pills.", "accessibility": "not audited" },
-    { "group": "Layout", "component": "full-screen page", "spec": "kind-specific", "shui": "`shui screen`", "inkUi": "`Page`", "notes": "Both leave a receipt on exit.", "accessibility": "not audited" },
-    { "group": "Layout", "component": "tabs", "spec": "planned", "shui": "`shui tabs`", "inkUi": "`Tabs`, `useTabs`", "notes": "", "accessibility": "not audited" },
-    { "group": "Layout", "component": "columns", "spec": "planned", "shui": "partial: column markup inside `shui multiselect`", "inkUi": "`Columns`", "notes": "shui has no general columns layout.", "accessibility": "not audited" },
-    { "group": "Layout", "component": "scroll view", "spec": "kind-specific", "shui": "missing", "inkUi": "`ScrollView`", "notes": "", "accessibility": "not audited" },
-    { "group": "Layout", "component": "layers, modal", "spec": "kind-specific", "shui": "missing", "inkUi": "`LayerHost`, `Layer`", "notes": "", "accessibility": "not audited" },
-    { "group": "Layout", "component": "key hints footer, key legend", "spec": "planned", "shui": "partial: inside the picker only", "inkUi": "`FooterHints`, `KeyHelp`, `KeyLegend`", "notes": "", "accessibility": "not audited" },
-    { "group": "Layout", "component": "help, usage", "spec": "planned", "shui": "`shui usage` (byte-pinned fixtures)", "inkUi": "missing", "notes": "Its fixtures move here next.", "accessibility": "not audited" },
-    { "group": "Data", "component": "table", "spec": "planned", "shui": "`shui table`", "inkUi": "`Table`, `useTable`", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "row", "spec": "planned", "shui": "`shui row`", "inkUi": "`SelectableRow`", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "key-value fields", "spec": "planned", "shui": "`shui fields`", "inkUi": "`KeyValue`", "notes": "Next after pill.", "accessibility": "not audited" },
-    { "group": "Data", "component": "ordered and unordered list", "spec": "planned", "shui": "missing", "inkUi": "`OrderedList`, `UnorderedList`", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "progress bar", "spec": "planned", "shui": "`shui progress`", "inkUi": "`ProgressBar`", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "meter", "spec": "planned", "shui": "missing", "inkUi": "`Meter`", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "hyperlink (OSC 8)", "spec": "planned", "shui": "`shui hyperlink`, `shui print-link`", "inkUi": "`Link`, `hyperlink`", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "tree", "spec": "planned", "shui": "missing", "inkUi": "missing", "notes": "Glyphs already in `glyph-roles.json`.", "accessibility": "not audited" },
-    { "group": "Data", "component": "diff", "spec": "planned", "shui": "missing", "inkUi": "missing", "notes": "", "accessibility": "not audited" },
-    { "group": "Data", "component": "sparkline", "spec": "planned", "shui": "missing", "inkUi": "missing", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "confirm", "spec": "planned", "shui": "`shui confirm`", "inkUi": "`ConfirmInput`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "text input", "spec": "planned", "shui": "`shui input`", "inkUi": "`TextInput`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "password", "spec": "planned", "shui": "`shui password`", "inkUi": "`PasswordInput`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "email input", "spec": "planned", "shui": "missing", "inkUi": "`EmailInput`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "single choice", "spec": "planned", "shui": "`shui select`, `shui radio`", "inkUi": "`Select`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "multiple choice", "spec": "planned", "shui": "`shui multiselect`", "inkUi": "`MultiSelect`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "grouped picker with detail pane", "spec": "kind-specific", "shui": "`shui multiselect` (grouped, full screen)", "inkUi": "missing", "notes": "shui has the deepest version.", "accessibility": "not audited" },
-    { "group": "Input", "component": "command palette, filter bar", "spec": "kind-specific", "shui": "missing", "inkUi": "`CommandPalette`, `FilterBar`", "notes": "", "accessibility": "not audited" },
-    { "group": "Input", "component": "switch, toggle", "spec": "planned", "shui": "missing", "inkUi": "`Switch`, `Toggle`, `ToggleSwitch`", "notes": "", "accessibility": "not audited" },
-    { "group": "Motion", "component": "spinner", "spec": "planned", "shui": "`shui spinner`, `shui loader`", "inkUi": "`Spinner`", "notes": "shui hand-types its frames; ink-ui takes them from a library.", "accessibility": "shui: ignores NO_MOTION and has no non-TTY check." },
-    { "group": "Motion", "component": "timeline", "spec": "planned", "shui": "`shui timeline`", "inkUi": "`createTimeline`", "notes": "Shared fixtures exist; ink-ui lacks secret, plan and pending rows. Moves here next.", "accessibility": "shui: its spinner ignores NO_MOTION." },
-    { "group": "Motion", "component": "task steps", "spec": "planned", "shui": "`shui task-start\\|task-done`, step counter", "inkUi": "missing", "notes": "Overlaps the timeline; candidate for retirement.", "accessibility": "not audited" },
-    { "group": "Motion", "component": "skeleton rows", "spec": "planned", "shui": "missing", "inkUi": "`SkeletonBar`, `SkeletonRows`", "notes": "", "accessibility": "not audited" },
-    { "group": "Motion", "component": "loading screen", "spec": "kind-specific", "shui": "missing", "inkUi": "`LoadingScreen`", "notes": "", "accessibility": "not audited" },
-    { "group": "Motion", "component": "terminal tab progress (OSC 9;4)", "spec": "planned", "shui": "inside `progress`, `spinner`, `timeline`", "inkUi": "`useTerminalProgress` (not exported)", "notes": "", "accessibility": "not audited" },
-    { "group": "Motion", "component": "synchronised output", "spec": "planned", "shui": "missing", "inkUi": "built into the renderer", "notes": "", "accessibility": "not audited" },
-    { "group": "Motion", "component": "motion policy (NO_MOTION, screen reader)", "spec": "planned", "shui": "missing", "inkUi": "built in", "notes": "shui ignores NO_MOTION.", "accessibility": "shui: missing." },
-    { "group": "Motion", "component": "typewriter, fade-in", "spec": "deprecated", "shui": "`shui typewriter\\|fade-in`", "inkUi": "missing", "notes": "Break principle 4.", "accessibility": "Motion as decoration, with no reduced-motion path." }
+    {
+      "group": "Feedback",
+      "component": "status message",
+      "spec": "planned",
+      "shui": "`shui message <type>`, `shui success\\|error\\|warning\\|info`, `shui muted`",
+      "inkUi": "`StatusMessage`",
+      "notes": "Same shape, different colours (shui hard-codes ANSI 32/31/33/36).",
+      "accessibility": "shui: 16-colour codes follow the user theme, so its hue is unknown; the glyph and word must carry the state."
+    },
+    {
+      "group": "Feedback",
+      "component": "badge",
+      "spec": "planned",
+      "shui": "`shui badge`",
+      "inkUi": "`Badge`",
+      "notes": "Colour drift as for status message.",
+      "accessibility": "shui: as for status message."
+    },
+    {
+      "group": "Feedback",
+      "component": "pill",
+      "spec": "v0.4.1",
+      "shui": "`shui pill`",
+      "inkUi": "`Pill`",
+      "notes": "shui 1.18.1 and ink-ui 0.50.1 pass the v0.4.1 cases: every fill by role, black ink on all seven at the fixed index 16. ink-ui adds soft, outline and tonal tones; shui adds aliases (primary, major, minor, patch, danger, done) and raw 0–255 fills.",
+      "accessibility": "Spec: every ink reaches 4.5:1 on its fill, no waiver, at fixed indices themes can't repaint. Both kits draw black ink as 16 and white as 231 at 256 colours."
+    },
+    {
+      "group": "Feedback",
+      "component": "banner",
+      "spec": "planned",
+      "shui": "`shui banner`",
+      "inkUi": "`Banner`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Feedback",
+      "component": "alert (boxed, with a body)",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`Alert`",
+      "notes": "Belongs in the shared vocabulary.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Feedback",
+      "component": "toast",
+      "spec": "kind-specific",
+      "shui": "missing",
+      "inkUi": "`Toast` (on `LayerHost`)",
+      "notes": "Full-screen only.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Feedback",
+      "component": "update banner",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`UpdateBanner`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Feedback",
+      "component": "desktop notification",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`notify`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Feedback",
+      "component": "error block (what, why, next command, raw cause)",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "missing",
+      "notes": "Hand-written everywhere today.",
+      "accessibility": "Neither kit: errors are hand-written, so wording and order vary per tool."
+    },
+    {
+      "group": "Feedback",
+      "component": "receipt (what changed, what's left, next command)",
+      "spec": "planned",
+      "shui": "partial: `shui timeline end`, `shui screen` leave receipt",
+      "inkUi": "partial: timeline `end()`",
+      "notes": "No standalone component on either side.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "heading tiers",
+      "spec": "planned",
+      "shui": "`shui section\\|subtitle\\|subsection`, `shui title*`",
+      "inkUi": "`Header`",
+      "notes": "ink-ui's Header is a screen header, not three inline tiers.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "divider, spacer",
+      "spec": "planned",
+      "shui": "`shui divider\\|hr\\|spacer\\|fence`",
+      "inkUi": "`Divider`, `Spacer`",
+      "notes": "shui's fence has no ink-ui counterpart.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "box, panel",
+      "spec": "planned",
+      "shui": "`shui box`",
+      "inkUi": "`Panel`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "record card",
+      "spec": "planned",
+      "shui": "`shui headline\\|lead\\|fields`",
+      "inkUi": "`Card`",
+      "notes": "shui's card is richer: headline with live spinner, lead, pills.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "full-screen page",
+      "spec": "kind-specific",
+      "shui": "`shui screen`",
+      "inkUi": "`Page`",
+      "notes": "Both leave a receipt on exit.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "tabs",
+      "spec": "v0.7.0",
+      "shui": "partial: `shui tabs`, the strip only",
+      "inkUi": "`Tabs`, `useTabs`",
+      "notes": "v0.7.0 specifies the collapsed form: the active tab between arrows, its place, and the hidden tabs that warn. ink-ui measures the strip and collapses; `shui tabs` does not. ink-ui also folds icon tabs first, which is kind-specific.",
+      "accessibility": "Spec: collapsed, a hidden tab's warning is a glyph and a number beside its label, never a colour alone; under NO_COLOR the active tab is told by the rule under it."
+    },
+    {
+      "group": "Layout",
+      "component": "columns",
+      "spec": "planned",
+      "shui": "partial: column markup inside `shui multiselect`",
+      "inkUi": "`Columns`",
+      "notes": "shui has no general columns layout.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "scroll view",
+      "spec": "kind-specific",
+      "shui": "missing",
+      "inkUi": "`ScrollView`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "layers, modal",
+      "spec": "kind-specific",
+      "shui": "missing",
+      "inkUi": "`LayerHost`, `Layer`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "key hints footer, key legend",
+      "spec": "planned",
+      "shui": "partial: inside the picker only",
+      "inkUi": "`FooterHints`, `KeyHelp`, `KeyLegend`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Layout",
+      "component": "help, usage",
+      "spec": "v0.8.0",
+      "shui": "`shui usage`",
+      "inkUi": "`Help`, `renderHelp`, `helpFromCommander`",
+      "notes": "v0.8.0 specifies the shared `--help` layout (`name · summary`, Usage, Commands, Options, Examples, See) with hanging-indent wrapping.",
+      "accessibility": "Spec: plain text keeps identical columns and separators (`·` -> `-` in ASCII) under NO_COLOR."
+    },
+    {
+      "group": "Data",
+      "component": "table",
+      "spec": "planned",
+      "shui": "`shui table`",
+      "inkUi": "`Table`, `useTable`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Data",
+      "component": "row",
+      "spec": "v0.7.0",
+      "shui": "`shui row`",
+      "inkUi": "missing",
+      "notes": "A streaming report row: tag, name, detail, and the fix on its own line. Wraps at a word with a hanging indent; under 60 columns the fix moves under the name. ink-ui's `SelectableRow` is a cursor row in a list, a different component.",
+      "accessibility": "Spec: the tag is a word or a state glyph, the colour only repeats it; nothing is cut, and a command to copy is never broken across lines."
+    },
+    {
+      "group": "Data",
+      "component": "key-value fields",
+      "spec": "planned",
+      "shui": "`shui fields`",
+      "inkUi": "`KeyValue`",
+      "notes": "Next after pill.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Data",
+      "component": "ordered and unordered list",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`OrderedList`, `UnorderedList`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Data",
+      "component": "progress bar",
+      "spec": "planned",
+      "shui": "`shui progress`",
+      "inkUi": "`ProgressBar`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Data",
+      "component": "meter",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`Meter`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Data",
+      "component": "hyperlink (OSC 8)",
+      "spec": "planned",
+      "shui": "`shui hyperlink`, `shui print-link`",
+      "inkUi": "`Link`, `hyperlink`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Data",
+      "component": "tree",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`Tree`, `flattenTree`",
+      "notes": "Box-drawing connectors in `dim` and `+N` folded branch count; ASCII connectors preserve alignment.",
+      "accessibility": "Spec: hierarchy and folded counts never rely on colour."
+    },
+    {
+      "group": "Data",
+      "component": "diff",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`Diff`, `parseDiff`",
+      "notes": "Unified diff with `+`/`-` gutter, optional old/new line numbers, and truncated lines so gutters stay straight.",
+      "accessibility": "Spec: `+`/`-` markers carry every change under NO_COLOR; `added`/`removed` hues only reinforce."
+    },
+    {
+      "group": "Data",
+      "component": "sparkline",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "missing",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "confirm",
+      "spec": "planned",
+      "shui": "`shui confirm`",
+      "inkUi": "`ConfirmInput`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "text input",
+      "spec": "planned",
+      "shui": "`shui input`",
+      "inkUi": "`TextInput`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "password",
+      "spec": "planned",
+      "shui": "`shui password`",
+      "inkUi": "`PasswordInput`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "email input",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`EmailInput`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "single choice",
+      "spec": "planned",
+      "shui": "`shui select`, `shui radio`",
+      "inkUi": "`Select`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "multiple choice",
+      "spec": "planned",
+      "shui": "`shui multiselect`",
+      "inkUi": "`MultiSelect`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "grouped picker with detail pane",
+      "spec": "kind-specific",
+      "shui": "`shui multiselect` (grouped, full screen)",
+      "inkUi": "missing",
+      "notes": "shui has the deepest version.",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "command palette",
+      "spec": "v0.6.0",
+      "shui": "missing",
+      "inkUi": "`CommandPalette`, `fuzzyFilter`",
+      "notes": "Full screen only. ink-ui paints its greys with the faint attribute rather than the muted and dim roles.",
+      "accessibility": "Spec: a match is underlined and bold, never a tint alone; the cursor row carries the pointer and bold. Under NO_COLOR no cell is marked and the order carries the match."
+    },
+    {
+      "group": "Input",
+      "component": "filter bar",
+      "spec": "kind-specific",
+      "shui": "missing",
+      "inkUi": "`FilterBar`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Input",
+      "component": "switch, toggle",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`Switch`, `Toggle`, `ToggleSwitch`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Motion",
+      "component": "spinner",
+      "spec": "planned",
+      "shui": "`shui spinner`, `shui loader`",
+      "inkUi": "`Spinner`",
+      "notes": "shui hand-types its frames; ink-ui takes them from a library.",
+      "accessibility": "shui: ignores NO_MOTION and has no non-TTY check."
+    },
+    {
+      "group": "Motion",
+      "component": "timeline",
+      "spec": "planned",
+      "shui": "`shui timeline`",
+      "inkUi": "`createTimeline`",
+      "notes": "Shared fixtures exist; ink-ui lacks secret, plan and pending rows. Moves here next.",
+      "accessibility": "shui: its spinner ignores NO_MOTION."
+    },
+    {
+      "group": "Motion",
+      "component": "task steps",
+      "spec": "v0.8.0",
+      "shui": "`shui task-start\\|task-done`, step counter",
+      "inkUi": "`Steps`",
+      "notes": "Presentational step list with six distinct state shapes (`✓`, spinner, `⚠`, `✗`, `-`, `◌`).",
+      "accessibility": "Spec: six distinct shapes read without colour; running step holds a still frame under NO_MOTION."
+    },
+    {
+      "group": "Motion",
+      "component": "skeleton rows",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "`SkeletonBar`, `SkeletonRows`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Motion",
+      "component": "loading screen",
+      "spec": "kind-specific",
+      "shui": "missing",
+      "inkUi": "`LoadingScreen`",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Motion",
+      "component": "terminal tab progress (OSC 9;4)",
+      "spec": "planned",
+      "shui": "inside `progress`, `spinner`, `timeline`",
+      "inkUi": "`useTerminalProgress` (not exported)",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Motion",
+      "component": "synchronised output",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "built into the renderer",
+      "notes": "",
+      "accessibility": "not audited"
+    },
+    {
+      "group": "Motion",
+      "component": "motion policy (NO_MOTION, screen reader)",
+      "spec": "planned",
+      "shui": "missing",
+      "inkUi": "built in",
+      "notes": "shui ignores NO_MOTION.",
+      "accessibility": "shui: missing."
+    },
+    {
+      "group": "Motion",
+      "component": "typewriter, fade-in",
+      "spec": "deprecated",
+      "shui": "`shui typewriter\\|fade-in`",
+      "inkUi": "missing",
+      "notes": "Break principle 4.",
+      "accessibility": "Motion as decoration, with no reduced-motion path."
+    },
+    {
+      "group": "Feedback",
+      "component": "empty state",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`EmptyState`",
+      "notes": "Calm empty result with muted info glyph, bright answer, optional scope detail, and static hints.",
+      "accessibility": "Spec: distinct from errors (Alert); glyph and wording read without colour."
+    },
+    {
+      "group": "Layout",
+      "component": "quote",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`Quote`",
+      "notes": "Fenced block with a repeating left border gutter (`┆`, `:` in ASCII) that survives line wrapping.",
+      "accessibility": "Spec: the gutter glyph carries the fence under NO_COLOR and ASCII."
+    },
+    {
+      "group": "Layout",
+      "component": "grid",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`Grid`",
+      "notes": "Equal-width multi-column grid with responsive column reduction via `minColumnWidth`.",
+      "accessibility": "Spec: reading order and cell spacing hold under NO_COLOR and ASCII."
+    },
+    {
+      "group": "Layout",
+      "component": "split pane",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`SplitPane`",
+      "notes": "Two-pane master/detail layout with configurable ratio and automatic vertical stack under 60 columns.",
+      "accessibility": "Spec: vertical or horizontal rule (`│`/`─`, `|`/`-` in ASCII) separates panes without relying on colour."
+    },
+    {
+      "group": "Data",
+      "component": "kv",
+      "spec": "v0.8.0",
+      "shui": "`shui kv`",
+      "inkUi": "`KeyValue`",
+      "notes": "Aligned label/value summary pairs without colons; keys muted, values bright.",
+      "accessibility": "Spec: two-space alignment holds under NO_COLOR and ASCII."
+    },
+    {
+      "group": "Data",
+      "component": "list",
+      "spec": "v0.8.0",
+      "shui": "`shui list`",
+      "inkUi": "`UnorderedList`",
+      "notes": "Indented summary list with optional state glyph and labelled count header; prints nothing when empty.",
+      "accessibility": "Spec: state glyph and label word read under NO_COLOR and SHUI_ICONS=none."
+    },
+    {
+      "group": "Data",
+      "component": "tally",
+      "spec": "v0.8.0",
+      "shui": "`shui tally`",
+      "inkUi": "missing",
+      "notes": "Single-line end-of-run state count summary; drops zeros by default.",
+      "accessibility": "Spec: glyph, count, and word carry each state; comma-separated in ASCII."
+    },
+    {
+      "group": "Input",
+      "component": "confirm dialog",
+      "spec": "v0.8.0",
+      "shui": "missing",
+      "inkUi": "`ConfirmDialog`",
+      "notes": "Modal confirmation layer built on `Layer` with Cancel focused by default on `tone=\"danger\"`.",
+      "accessibility": "Spec: focused action is bracketed and bold, warning glyph reinforces danger tone, Esc always cancels."
+    }
   ]
 }

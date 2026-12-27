@@ -163,7 +163,9 @@ const SPECS: Record<ColorRole, Spec> = {
   muted: fromGlyphs("muted"),
   success: fromGlyphs("success"),
   error: fromGlyphs("error"),
-  warning: fromGlyphs("warning"),
+  // cli-design-system v0.5.0 moved warning to ansi256 220 (#FFD700, ansi16 11)
+  // so it separates from accent (208) by >=15 L*; keep explicit until @kud/glyphs ships it.
+  warning: { ansi16: 11, ansi256: 220, dark: "#FFD700" },
   info: fromGlyphs("info"),
   group: fromGlyphs("group"),
   track: fromGlyphs("track"),

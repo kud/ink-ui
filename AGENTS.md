@@ -15,8 +15,8 @@ because it tells you a component is missing when it is not.
 
 **Before writing any component, check it isn't already here.** Bordered panes,
 the page frame, scrolling viewports, selectable rows, tables, tab bars,
-spinners, progress bars, key/value pairs, badges, pills and footer key hints are
-all provided. A hand-rolled version of one of these is the single most common
+spinners, progress bars, step lists, trees, diffs, empty states, key/value
+pairs, badges, pills and footer key hints are all provided. A hand-rolled version of one of these is the single most common
 mistake in a consuming repo.
 
 ## The one rule that isn't in the types: who owns the keyboard
@@ -280,7 +280,7 @@ between apps. `⌫` is shown, `esc` implied.
 | A scrolling list of selectable rows | `useListCursor` + `SelectableRow`, one row per item |
 | A list or detail body before its first load lands | `SkeletonRows` in the body, `SkeletonBar` for a lone value, `count: null` on tabs — then real content, kept through every refresh |
 | A long scrollable text/log region | `ScrollView` with `StyledLine[]` — it owns its own scroll keys |
-| A tab bar | `useTabs` + `Tabs` — the hook holds `active`, the component renders it; a tab takes an optional `icon` before its label, and the strip folds inactive icon tabs to `icon count` when it does not fit its `width` |
+| A tab bar | `useTabs` + `Tabs` — the hook holds `active`, the component renders it; a tab takes an optional `icon` before its label, and the strip folds inactive icon tabs to `icon count` when it does not fit its `width`, then collapses to the active tab between `‹ ›` with `tab 1 of 7` and the tabs that warn |
 | Tabular data with aligned columns | `Table` with a `Column[]` spec — do not lay out columns by hand |
 | A table you move through, sort and pick rows from | `useTable` + `Table`, spreading `tableProps` — the hook owns ↑↓ ←→ `s` `␣` `a`, the table draws the window; give it `height` and only that many rows render, however many there are |
 | A column whose cell is a state | `statusColumn` — glyph, word and token together, sorted by severity |
@@ -292,7 +292,7 @@ between apps. `⌫` is shown, `esc` implied.
 | Several fields or regions that each take keys, Tab between them | `FocusScope` around them, `FocusRing` per stop; `FocusScope trap` for a dialog over them |
 | A dialog, sheet or menu above the screen | `Layer` (`modal` · `overlay` · `popover`) under one `LayerHost`; gate the screen's own keys on `useLayer` |
 | A footer and a `?` legend from the keys screens declare | `useKeyBindings` on each screen and layer, `KeyHelp` once in the main tree; `KeyLegend` to draw a legend yourself |
-| A launcher — type, pick a row, Enter runs it | `CommandPalette`, mounted as the topmost layer with `useAppKeys` stood down; hand `fuzzyFilter` to `onQueryChange` for a fixed command tree, or derive `items` from the query yourself |
+| A launcher — type, pick a row, Enter runs it | `CommandPalette`, mounted as the topmost layer with `useAppKeys` stood down; hand `fuzzyFilter` to `onQueryChange` for a fixed command tree, or derive `items` from the query yourself; `titleWidth` lines the hints up in a column, `trail` says where a row lives |
 | A persistent key-hints footer | `FooterHints` with `Hint` tuples: `[["↑↓", "move"], ["q", "quit"]]` |
 | Label/value detail rows | `KeyValue` with a shared `labelWidth` so values align |
 | A category label — `epic`, `draft` — that should read as one object | `Pill`, filled and rounded; `Badge` for the bracket form. Never for a reference the reader follows |
@@ -300,6 +300,10 @@ between apps. `⌫` is shown, `esc` implied.
 | Work heading for done | `ProgressBar` — the edge moves in eighths of a cell; `indeterminate` when there is no known end, `label`, `showValue` and `eta` around it |
 | A bounded measurement — disk, quota, a score | `Meter`, quiet `secondary` until `warning` / `critical` is crossed, then the hue *and* `⚠` / `✗` |
 | The same progress in the terminal's tab or taskbar | `useTerminalProgress({ value, state })` beside the bar — OSC 9;4 on Ink's side channel, a no-op where unsupported, cleared on unmount and exit |
+| A sequence of jobs and where each stands — an install, a deploy, a PR's checks | `Steps` — six shapes for six states (`✓` `✗` `⚠` `◌` `-` and a spinner), the running one bold; the host owns the states |
+| A list or search that came back with nothing | `EmptyState` — the sentence bright, the question it asked dim, the keys that work from here; an error is `Alert`, not this |
+| A hierarchy — files, an epic over its children | `Tree`, connectors in the `dim` ink and a folded branch showing `+N`; `flattenTree` gives the same rows to a cursor |
+| A diff — `git diff`, a review comment's hunk | `Diff`, the `+` / `-` gutter carrying the change and context in `secondary`; `parseDiff` to count or window the lines first |
 | Busy with nothing to measure | `Spinner` with `type` (`dots` · `line` · `arc` · `pulse` · `bounce`) — one shared Ink clock, a still frame when piped or under `NO_MOTION` / `REDUCE_MOTION` |
 | A command that runs its steps once and exits, with a question or two | `createTimeline` from `@kud/ink-ui/timeline`, not a component: never mount an app for it, and import nothing else from ink-ui before it, or a pipe loads Ink for nothing |
 | A URL the reader can open | `Link` — OSC 8 where the terminal draws it, `text (url)` where it cannot; never print a raw escape yourself |
@@ -323,6 +327,19 @@ a chord the terminal does deliver and opens the palette from its own
 
 While the palette is open it is the topmost layer: stand `useAppKeys` and the
 host's own hotkeys down with `isActive: false`, and close it from `onClose`.
+`esc` goes back one level there as everywhere: with a query typed it empties
+the query and the palette stays, and only with none does it call `onClose`.
+Say so in the `hints` you pass: `esc clear` while there is a query, `esc
+close` (or `quit`, for a page) once there is none.
+
+A row is one line: the title, the hint, and a `trail` at the right edge for
+where the row lives. A hint that does not fit ends in `…`; under 60 columns
+the trail goes first. `fuzzyFilter` ranks by the name before anything said
+about it — the name is the query, starts with it, holds it; then a keyword or
+the group; then the hint; then the name's letters in order — and keeps your
+order inside a rank, so ties are yours to settle by the order you pass. It
+returns each row with the cells that earned its rank, and the palette draws
+them underlined and bold: a match is a shape and a weight, never a tint.
 
 The palette's `message` is the one line drawn where the rows would be when
 there are none. A string is muted: what the query did not find, what is not
@@ -476,8 +493,9 @@ label plus two caps.
 colourblind reader cannot see the hue, a piped terminal has no colour at all,
 and a test frame carries no escape codes — so a state that lives only in a
 tint is a state nobody can test for. `SelectableRow` marks the active row with
-`❯` *and* bold; `Tabs` marks the active tab by the presence of its underline,
-not its hue; `Panel` gains a ● when focused; every `StatusMessage` leads with
+`❯` *and* bold; `CommandPalette` underlines the letters a query matched as
+well as bolding them; `Tabs` marks the active tab by the presence of its
+underline, not its hue; `Panel` gains a ● when focused; every `StatusMessage` leads with
 its glyph; a pill's word carries the meaning. Hold that line in anything you
 add.
 

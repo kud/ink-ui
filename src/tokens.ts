@@ -18,7 +18,8 @@ import { colors as glyphColors } from "@kud/glyphs"
  */
 export const palette = {
   orange: glyphColors.accent.hex,
-  amber: glyphColors.warning.hex,
+  // cli-design-system v0.5.0 moved warning to #FFD700 (ansi256 220) ahead of @kud/glyphs 0.7.0.
+  amber: "#FFD700",
   yellow: "#FFCB6B",
   red: glyphColors.error.hex,
   mint: glyphColors.success.hex,

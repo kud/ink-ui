@@ -1,0 +1,27 @@
+---
+title: 🌳 Tree
+description: A hierarchy drawn with connectors, with folded branches that show how much they hold.
+---
+
+`<Tree>` draws nested nodes with `├─` `└─` `│` connectors (`|-` `` `- `` `|` on an ASCII terminal), in the `dim` ink, since they are furniture. A node with `expanded: false` hides its children and shows `+N`, so a folded branch never reads as a leaf. `flattenTree` returns the visible rows, so a host driving a cursor counts the same rows the tree draws.
+
+```tsx
+import { Tree, flattenTree } from "@kud/ink-ui";
+```
+
+## 🔧 Props
+
+| Prop    | Type         | Default | Description                                               |
+| ------- | ------------ | ------- | --------------------------------------------------------- |
+| `nodes` | `TreeNode[]` | —       | `{ label, key?, children?, expanded? }`; roots draw no connector |
+
+## 💡 Examples
+
+```tsx
+<Tree
+  nodes={[
+    { label: "src", children: [{ label: "index.ts" }, { label: "theme", expanded: false, children: [{ label: "theme.ts" }] }] },
+    { label: "package.json" },
+  ]}
+/>
+```

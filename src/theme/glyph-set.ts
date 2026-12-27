@@ -44,6 +44,12 @@ export type GlyphSet = {
   ruleDotted: string
   /** The vertical divider between tab groups. */
   divider: string
+  /** A tree's connector to a child with siblings below it. */
+  branch: string
+  /** A tree's connector to the last child of its parent. */
+  branchLast: string
+  /** A tree's vertical line past an ancestor that has more children. */
+  trunk: string
   /** A filled cell of a bar (progress, skeleton). */
   bar: string
   /** An unfilled cell of a bar when colour cannot tell the two apart. */
@@ -75,6 +81,9 @@ const UNICODE: GlyphSet = {
   rule: "─",
   ruleDotted: "╌",
   divider: "│",
+  branch: "├─",
+  branchLast: "└─",
+  trunk: "│",
   bar: "█",
   barEmpty: "░",
   border: "round",
@@ -108,6 +117,9 @@ const ASCII: GlyphSet = {
   rule: "-",
   ruleDotted: ".",
   divider: "|",
+  branch: "|-",
+  branchLast: "`-",
+  trunk: "|",
   bar: "#",
   barEmpty: ".",
   border: "classic",
