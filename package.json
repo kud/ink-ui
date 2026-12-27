@@ -36,8 +36,14 @@
     "test:watch": "vitest"
   },
   "peerDependencies": {
+    "commander": ">=15",
     "ink": ">=7",
     "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "commander": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@kud/glyphs": "0.7.0",
@@ -49,6 +55,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@xterm/headless": "6.0.0",
+    "commander": "15.1.0",
     "ink": "8.0.0",
     "ink-testing-library": "4.0.0",
     "react": "19.3.1",

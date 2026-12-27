@@ -1,0 +1,28 @@
+vault · secrets in the keychain
+
+Usage
+  direct       vault get <key>
+  direct       vault set <key> <value>
+  interactive  vault · opens a picker
+  interactive  vault get · picks the key
+
+Commands
+  get         print one secret
+  set         store one secret
+
+Options
+  -h, --help  show this help
+
+Environment
+  VAULT_KEYCHAIN_NAME  keychain to read, default login
+  VAULT_TTL            seconds a value stays cached
+
+Exit codes
+  0           found
+  1           not found
+  2           keychain locked
+
+Examples
+  vault get GITHUB_TOKEN
+
+See vault(1)

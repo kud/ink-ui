@@ -1,0 +1,8 @@
+tmp
+
+Usage
+  direct       tmp
+
+Options
+  -y, --yes       do not ask
+  --help, --aide  show this help, in French too

@@ -1,0 +1,9 @@
+brew-sync · install what the Brewfile lists
+
+Usage
+  direct       brew-sync [options]
+  direct       brew-sync --check
+
+Options
+  --check     report drift, change nothing
+  -h, --help  show this help
