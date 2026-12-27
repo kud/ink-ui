@@ -285,12 +285,15 @@ between apps. `⌫` is shown, `esc` implied.
 | A table you move through, sort and pick rows from | `useTable` + `Table`, spreading `tableProps` — the hook owns ↑↓ ←→ `s` `␣` `a`, the table draws the window; give it `height` and only that many rows render, however many there are |
 | A column whose cell is a state | `statusColumn` — glyph, word and token together, sorted by severity |
 | Two or more side-by-side regions | `Columns`, and `Panel` for each region that needs a border |
+| Equal-width cards or tiles in rows that collapse when narrow | `Grid` with `columns` and `minColumnWidth` |
+| A master/detail split that stacks below 60 columns | `SplitPane` with `primary`, `secondary`, `ratio` and `width` |
 | A focusable bordered region | `Panel` with `focused` — the border brightens and the title gains a ● marker |
 | One-off prompt for a value | `TextInput` / `EmailInput` / `PasswordInput` / `ConfirmInput` — a secret goes in `PasswordInput`, secure by default, with every other `useInput` stood down while it is focused |
 | Pick one / pick many from a list | `Select` / `MultiSelect` — these own their keyboard, unlike `SelectableRow` |
 | A list you can narrow by typing, then act on with hotkeys | `useFilterMode` + `FilterBar` in `Page`'s `filter` slot — see the filter under the keys contract |
 | Several fields or regions that each take keys, Tab between them | `FocusScope` around them, `FocusRing` per stop; `FocusScope trap` for a dialog over them |
 | A dialog, sheet or menu above the screen | `Layer` (`modal` · `overlay` · `popover`) under one `LayerHost`; gate the screen's own keys on `useLayer` |
+| A destructive or modal yes/no confirmation over a screen | `ConfirmDialog` inside `LayerHost` — `tone="danger"` focuses Cancel by default and guards against stray `y` |
 | A footer and a `?` legend from the keys screens declare | `useKeyBindings` on each screen and layer, `KeyHelp` once in the main tree; `KeyLegend` to draw a legend yourself |
 | A launcher — type, pick a row, Enter runs it | `CommandPalette`, mounted as the topmost layer with `useAppKeys` stood down; hand `fuzzyFilter` to `onQueryChange` for a fixed command tree, or derive `items` from the query yourself; `titleWidth` lines the hints up in a column, `trail` says where a row lives |
 | A persistent key-hints footer | `FooterHints` with `Hint` tuples: `[["↑↓", "move"], ["q", "quit"]]` |

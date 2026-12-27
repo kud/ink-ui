@@ -161,3 +161,12 @@ export type {
   HelpStyle,
   HelpHue,
 } from "./components/help-layout.js"
+export { Grid, resolveGridColumns } from "./components/grid.js"
+export type { GridProps } from "./components/grid.js"
+export { SplitPane, resolveSplitLayout } from "./components/split-pane.js"
+export type { SplitPaneProps, SplitLayout } from "./components/split-pane.js"
+export { ConfirmDialog } from "./components/confirm-dialog.js"
+export type {
+  ConfirmDialogProps,
+  ConfirmDialogTone,
+} from "./components/confirm-dialog.js"

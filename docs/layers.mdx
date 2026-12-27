@@ -48,6 +48,21 @@ A layer is open for as long as it is mounted.
 
 In a layer with a text field, `backspace` has to delete. Pass `dismissible={false}` and close from the field's `onCancel`.
 
+## ⚠️ ConfirmDialog
+
+A modal confirmation dialog composed on `Layer`. Set `tone="danger"` for destructive actions: focus starts on Cancel, the heading gains the theme's warning glyph, and the one-key `y` shortcut is disabled so Enter must be deliberate.
+
+```tsx
+<ConfirmDialog
+  title="Delete branch?"
+  message="Delete feat/old-api from origin? This cannot be undone."
+  confirmLabel="Delete"
+  tone="danger"
+  onConfirm={deleteBranch}
+  onCancel={() => setConfirming(false)}
+/>
+```
+
 ## 🔝 useLayer
 
 Returns `isTop` (nothing is open above this component), `level` (`0` for the main screen) and `depth` (how many layers are open).
