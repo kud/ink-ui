@@ -119,6 +119,10 @@ type TabsProps<T extends string> = {
    * fit, each inactive tab WITH an icon drops its label and renders `icon` plus
    * its chip. The active tab always keeps its full form, tabs without an icon
    * never fold, and dividers stay where they were.
+   *
+   * A strip that still does not fit, folded or with nothing to fold, collapses
+   * to its active tab between `‹ ›`, with `tab 1 of 7` at the right edge and
+   * every other tab that warns named beside it. See `collapsedTrailOf`.
    */
   width?: number
 }
@@ -242,6 +246,95 @@ export const shouldFoldTabs = (
   fullWidth: number,
   availableWidth: number | undefined,
 ): boolean => availableWidth !== undefined && fullWidth > availableWidth
+
+/**
+ * Whether the strip gives up on showing every tab and collapses to the active
+ * one. `stripWidth` is the strip in the narrowest form it has: folded when it
+ * has icons to fold to, full when it has none. Measured like the fold, never a
+ * breakpoint, and never on an unknown width. One tab alone has nothing to
+ * collapse into.
+ *
+ * Exported for its own test and nothing else, as `shouldFoldTabs` is.
+ */
+export const shouldCollapseTabs = (
+  stripWidth: number,
+  availableWidth: number | undefined,
+  tabCount: number,
+): boolean =>
+  tabCount > 1 && availableWidth !== undefined && stripWidth > availableWidth
+
+/** A tab named in the collapsed trail because it warns. */
+export type CollapsedWarning = { label: string; warning: number }
+
+/**
+ * What the collapsed strip says at its right edge: where the reader is, then
+ * what is waiting on the tabs they cannot see.
+ *
+ * `position` is `tab 3 of 7`, or `3 of 7` when the word does not fit, or
+ * nothing when even that does not, or when a warning needs its room. Never `3/7`: a slash is what a count chip
+ * uses for "a sample of", two cells to the left. `named` are the warning tabs
+ * spelled out, in strip order, as many as fit; `unnamed` counts the ones that
+ * did not. A warning is the reason to open a tab, so it outlives the tab's own
+ * cell and the word `tab` gives way before it does; a marker is news about a
+ * tab on screen, and does not travel.
+ *
+ * Exported for its own test and nothing else, as `shouldFoldTabs` is.
+ */
+export const collapsedTrailOf = (
+  index: number,
+  count: number,
+  warnings: CollapsedWarning[],
+  room: number,
+  mark: string,
+): { position: string; named: CollapsedWarning[]; unnamed: number } => {
+  const places = [`tab ${index} of ${count}`, `${index} of ${count}`]
+  const fits = (position: string, named: number): boolean =>
+    stringWidth(
+      collapsedTrailText(
+        position,
+        warnings.slice(0, named),
+        warnings.length - named,
+        mark,
+      ),
+    ) <= room
+  const trail = (position: string, named: number) => ({
+    position,
+    named: warnings.slice(0, named),
+    unnamed: warnings.length - named,
+  })
+  for (let named = warnings.length; named >= 0; named--)
+    for (const position of places)
+      if (fits(position, named)) return trail(position, named)
+  // With a warning to carry, the place gives way before the warning does:
+  // `QA ⚠ 1` says more than `3 of 7`.
+  if (warnings.length > 0)
+    for (let named = warnings.length; named >= 0; named--)
+      if (fits("", named)) return trail("", named)
+  const position = places.find((text) => stringWidth(text) <= room) ?? ""
+  return { position, named: [], unnamed: 0 }
+}
+
+/** The dot between the parts of the collapsed trail, spaces included. */
+const TRAIL_DOT = " · "
+
+/** What is said for the warning tabs that found no room to be named. */
+const unnamedTextOf = (unnamed: number, named: number, mark: string): string =>
+  named > 0
+    ? `+${unnamed} ${mark}`
+    : `${mark} ${unnamed} ${unnamed === 1 ? "tab" : "tabs"}`
+
+// The trail as one string, for measuring: byte for byte what the runs draw.
+const collapsedTrailText = (
+  position: string,
+  named: CollapsedWarning[],
+  unnamed: number,
+  mark: string,
+): string =>
+  [
+    ...(position ? [position] : []),
+    ...named.map((tab) => `${tab.label} ${mark} ${tab.warning}`),
+    ...(unnamed > 0 ? [unnamedTextOf(unnamed, named.length, mark)] : []),
+  ].join(TRAIL_DOT)
 
 /**
  * The label run's style for `isActive`: bold in the accent when on, dim when
@@ -435,6 +528,25 @@ export const Tabs = <T extends string>({
     GAP * Math.max(0, renderItems.length - 1)
 
   const folded = shouldFoldTabs(fullWidth, availableWidth)
+  const foldedWidth =
+    renderItems.reduce(
+      (sum, item) =>
+        sum +
+        (item.type === "divider"
+          ? DIVIDER_WIDTH
+          : cellWidth(
+              item.cell.marker,
+              !item.cell.isActive && item.cell.hasIcon
+                ? item.cell.foldedText
+                : item.cell.fullText,
+            )),
+      0,
+    ) +
+    GAP * Math.max(0, renderItems.length - 1)
+  const activeCell = cells.find((cell) => cell.isActive)
+  const collapsed =
+    activeCell !== undefined &&
+    shouldCollapseTabs(foldedWidth, availableWidth, cells.length)
   const textOf = (cell: (typeof cells)[number]) =>
     folded && !cell.isActive && cell.hasIcon ? cell.foldedText : cell.fullText
 
@@ -480,6 +592,129 @@ export const Tabs = <T extends string>({
     } else {
       x += DIVIDER_WIDTH + GAP
     }
+  }
+
+  if (collapsed && availableWidth !== undefined) {
+    const ascii = theme.icons === "ascii"
+    const [previous, next] = ascii ? ["<", ">"] : ["‹", "›"]
+    const mark = warningMark(theme)
+    // `‹ `, the tab as it draws in the full strip, ` ›`.
+    const tabWidth =
+      stringWidth(activeCell.marker) + stringWidth(activeCell.fullText)
+    const leftWidth = 2 + tabWidth + 2
+    const trail = collapsedTrailOf(
+      cells.indexOf(activeCell) + 1,
+      cells.length,
+      items
+        .filter((item) => item.value !== active && item.warning)
+        .map((item) => ({ label: item.label, warning: item.warning ?? 0 })),
+      availableWidth - leftWidth - GAP,
+      mark,
+    )
+    // The place, each named tab, then the count of the unnamed: the same parts,
+    // in the same order, as `collapsedTrailText` measured.
+    const trailParts = [
+      ...(trail.position ? [<Text dimColor>{trail.position}</Text>] : []),
+      ...trail.named.map((tab) => (
+        <Text>
+          <Text dimColor>{tab.label + " "}</Text>
+          <Text color={colors.warning} bold>
+            {mark}
+          </Text>
+          <Text color={colors.warning}>{` ${tab.warning}`}</Text>
+        </Text>
+      )),
+      ...(trail.unnamed > 0
+        ? [
+            <Text color={colors.warning}>
+              {unnamedTextOf(trail.unnamed, trail.named.length, mark)}
+            </Text>,
+          ]
+        : []),
+    ]
+    return (
+      <Box flexDirection="column" aria-role="tablist" width={availableWidth}>
+        <Box justifyContent="space-between">
+          <Box flexShrink={trailParts.length > 0 ? 0 : 1}>
+            <Box flexShrink={0}>
+              <Text dimColor aria-hidden>
+                {previous + " "}
+              </Text>
+            </Box>
+            <Box aria-role="tab" aria-state={{ selected: true }}>
+              {activeCell.marker ? (
+                <Box flexShrink={0}>
+                  <Text color={activeCell.markerColor}>
+                    {activeCell.marker}
+                  </Text>
+                </Box>
+              ) : null}
+              <Text {...tabLabelStyle(true, theme)} wrap="truncate-end">
+                {activeCell.fullLabel}
+              </Text>
+              {activeCell.fullTail ? (
+                <Box flexShrink={0}>
+                  {!chips ? (
+                    <Text
+                      bold={tabCountStyle(true, theme).bold}
+                      color={tabCountStyle(true, theme).color}
+                    >
+                      {activeCell.fullTail}
+                    </Text>
+                  ) : (
+                    <Text>
+                      {" "}
+                      {activeCell.warning ? (
+                        <WarnedChip
+                          count={activeCell.countContent}
+                          warning={activeCell.warning}
+                          isActive
+                        />
+                      ) : (
+                        <Pill tone="tonal" variant="accent" strong>
+                          {activeCell.countContent ?? ""}
+                        </Pill>
+                      )}
+                    </Text>
+                  )}
+                </Box>
+              ) : null}
+            </Box>
+            <Box flexShrink={0}>
+              <Text dimColor aria-hidden>
+                {" " + next}
+              </Text>
+            </Box>
+          </Box>
+          {trailParts.length > 0 ? (
+            <Box flexShrink={0}>
+              {trailParts.map((part, at) => (
+                <Text key={at}>
+                  {at > 0 ? <Text dimColor>{TRAIL_DOT}</Text> : null}
+                  {part}
+                </Text>
+              ))}
+            </Box>
+          ) : null}
+        </Box>
+        <Box>
+          <Text color={colors.accent} aria-hidden>
+            {" ".repeat(2 + stringWidth(activeCell.marker)) +
+              theme.glyphs.rule.repeat(
+                Math.max(
+                  0,
+                  Math.min(
+                    stringWidth(activeCell.fullLabel),
+                    availableWidth -
+                      leftWidth +
+                      stringWidth(activeCell.fullLabel),
+                  ),
+                ),
+              )}
+          </Text>
+        </Box>
+      </Box>
+    )
   }
 
   return (
