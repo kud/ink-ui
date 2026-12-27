@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 
 ---
+## 0.51.0 — 2026-12-27
+
+Follows the CLI design system v0.8.0.
+
+### Added
+
+- **Collapsed `Tabs` (`kud/ink-ui#50`)**: collapses cleanly to the active tab between arrows with place and hidden warning counts when the strip cannot fit its width.
+- **`Quote` (`kud/ink-ui#27`)**: presentational fenced block for foreign text with a repeating `dim` left gutter (`┆`, `:` in ASCII) that survives wrapping.
+- **`Steps`, `EmptyState`, `Tree`, and `Diff` (`kud/ink-ui#28`)**: six-state step list, calm empty state with hints, tree hierarchy with `flattenTree`, and unified diff renderer with `parseDiff`.
+- **`Help`, `renderHelp`, and `helpFromCommander` (`kud/ink-ui#14`)**: shared CLI `--help` layout matching `shui usage` byte-for-byte.
+- **`Grid`, `SplitPane`, and `ConfirmDialog` (`kud/ink-ui#52`)**: responsive equal-width grid (`minColumnWidth`), master/detail split pane stacking below 60 columns, and modal confirmation dialog with safe `tone="danger"` defaults.
+
+### Changed
+
+- Synced vendored spec to `kud/cli-design-system@v0.8.0` and adopted the distinct `warning` hue (`ansi256(220)`, `#FFD700`, `ansi16` 11) so warnings separate cleanly from `accent` (`kud/ink-ui#51`).
+
+---
 ## 0.50.1 — 2026-12-20
 
 ### Fixed
