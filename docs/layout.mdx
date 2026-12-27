@@ -6,7 +6,7 @@ description: Panel, Card, Columns, Divider and Spacer, for arranging the inside 
 Building blocks for the body of a screen. For the frame around it, see [Page](/projects/ink-ui/docs/page).
 
 ```tsx
-import { Panel, Card, Columns, Divider, Spacer } from "@kud/ink-ui"
+import { Panel, Card, Columns, Grid, SplitPane, Divider, Spacer } from "@kud/ink-ui"
 ```
 
 ## 🔲 Panel
@@ -34,6 +34,32 @@ Lays its children side by side. `gap` is the space between them, `1` by default.
     <Text>compiling…</Text>
   </Panel>
 </Columns>
+```
+
+## 🗂️ Grid
+
+Arranges uniform children into rows of `columns` equal-width cells. Pass `width` and `minColumnWidth` to drop columns automatically on narrower terminals.
+
+```tsx
+<Grid columns={2} minColumnWidth={24} width={72}>
+  <Panel title="CPU"><Text>12%</Text></Panel>
+  <Panel title="RAM"><Text>4.2 GB</Text></Panel>
+  <Panel title="Disk"><Text>64%</Text></Panel>
+  <Panel title="Load"><Text>0.84</Text></Panel>
+</Grid>
+```
+
+## 🪟 SplitPane
+
+A master/detail two-pane layout with a configurable `ratio` (default `0.35`), a subtle `dim` divider (`│` / `─`, or `|` / `-` in ASCII), and automatic vertical stacking below `stackBelow` (default `60` columns).
+
+```tsx
+<SplitPane
+  width={80}
+  ratio={0.35}
+  primary={<Text>Items</Text>}
+  secondary={<Text>Detail</Text>}
+/>
 ```
 
 ## 🃏 Card
