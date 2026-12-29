@@ -17,7 +17,8 @@
   },
   "files": [
     "dist",
-    "AGENTS.md"
+    "AGENTS.md",
+    "docs/manual.md"
   ],
   "engines": {
     "node": ">=22"
